@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Smart Biosecurity — MIDTHaI × มทส</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050d1a;--glass:rgba(255,255,255,.04);--glass2:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.08);--orange:#ff6b35;--green:#00ff88;
+  --blue:#4fc3f7;--purple:#a78bfa;--red:#ff4757;--yellow:#ffd32a;
+  --text:#e8f4fd;--muted:#5a7fa0;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(79,195,247,.06),transparent),
+             radial-gradient(ellipse 40% 40% at 80% 80%,rgba(0,255,136,.03),transparent);
+  pointer-events:none;z-index:0}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+
+/* HEADER */
+#header{position:sticky;top:0;z-index:200;background:rgba(5,13,26,.9);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;gap:16px}
+.logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#1a6b35,#2e8b57);
+  display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 18px rgba(0,255,136,.2)}
+.ltxt h1{font-size:14px;font-weight:700}.ltxt h1 span{color:var(--green)}
+.ltxt p{font-size:9px;color:var(--muted);margin-top:1px}
+.hkpis{display:flex;gap:1px;margin-left:auto;background:var(--border);border-radius:9px;overflow:hidden}
+.hkpi{padding:7px 16px;background:var(--glass);text-align:center;min-width:80px}
+.hkpi .v{font-size:18px;font-weight:800}.hkpi .l{font-size:9px;color:var(--muted);text-transform:uppercase;margin-top:1px}
+.sys{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--green);padding:5px 12px;
+  background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.2);border-radius:16px}
+.pu{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pu 1.6s infinite}
+#clk{font-size:12px;font-weight:700;color:var(--blue);padding:0 14px;border-left:1px solid var(--border)}
+
+/* TABS */
+#tabs{display:flex;padding:0 24px;background:rgba(5,13,26,.7);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);position:sticky;top:60px;z-index:190}
+.tab{padding:12px 18px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tab:hover{color:var(--text)}.tab.active{color:var(--blue);border-color:var(--blue)}
+.tbadge{background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:7px;font-weight:700}
+
+/* CONTENT */
+#content{padding:20px 24px;position:relative;z-index:1}
+.panel{display:none;animation:fu .3s ease}.panel.active{display:block}
+
+@keyframes pu{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,255,136,.4)}50%{opacity:.5;box-shadow:0 0 0 5px rgba(0,255,136,0)}}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ai{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes scanGlow{0%,100%{opacity:.6}50%{opacity:1}}
+
+/* CARDS */
+.card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:18px;backdrop-filter:blur(10px);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;inset:0;border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.015) 0%,transparent 60%);pointer-events:none}
+.ch{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.ch .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.g52{grid-template-columns:2fr 3fr}.g53{grid-template-columns:3fr 2fr}
+
+/* KPI */
+.kbig{text-align:center;padding:4px}
+.kbig .v{font-size:36px;font-weight:900;line-height:1;background:linear-gradient(135deg,#fff 30%,var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.kbig .v.o{background:linear-gradient(135deg,#fff 30%,var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.kbig .v.g{background:linear-gradient(135deg,#fff 30%,var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.kbig .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:5px}
+.kbig .t{font-size:10px;margin-top:4px}.tu{color:var(--green)}.td{color:var(--red)}
+.pbar{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-top:4px}
+.pfill{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.badge{font-size:10px;padding:2px 7px;border-radius:7px;font-weight:700}
+.bg{background:rgba(0,255,136,.15);color:var(--green)}.by{background:rgba(255,211,42,.15);color:var(--yellow)}
+.br{background:rgba(255,71,87,.15);color:var(--red)}.bb{background:rgba(79,195,247,.15);color:var(--blue)}
+
+/* TOASTS */
+#af{position:fixed;bottom:18px;right:18px;z-index:999;display:flex;flex-direction:column-reverse;gap:7px;pointer-events:none}
+.toast{background:rgba(7,18,32,.95);backdrop-filter:blur(18px);border-radius:9px;padding:10px 14px;
+  max-width:270px;animation:ai .3s ease;box-shadow:0 8px 28px rgba(0,0,0,.6);pointer-events:all;border:1px solid var(--border)}
+.toast.ta{border-left:3px solid var(--red)}.toast.tw{border-left:3px solid var(--yellow)}.toast.ti{border-left:3px solid var(--green)}
+.toast .tt{font-weight:700;font-size:11px;margin-bottom:2px}.toast .tb{font-size:10px;color:var(--muted)}
+
+/* 3D TUNNEL CONTAINER */
+#tcon{width:100%;height:310px;border-radius:8px;overflow:hidden;position:relative;background:linear-gradient(180deg,#020810 0%,#030c18 100%);cursor:grab;border:1px solid var(--border);flex:1}
+#tcon:active{cursor:grabbing}
+
+/* HUD overlays */
+.thud{position:absolute;top:12px;left:12px;font-size:10.5px;color:var(--green);
+  background:rgba(0,0,0,.65);backdrop-filter:blur(8px);padding:8px 12px;border-radius:8px;
+  border:1px solid rgba(0,255,136,.2);line-height:1.9;pointer-events:none}
+.tzbadges{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.tzb{font-size:9.5px;padding:4px 10px;border-radius:6px;backdrop-filter:blur(8px);
+  background:rgba(0,0,0,.55);border:1px solid;font-weight:600;transition:all .3s}
+.tstat{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:700;
+  padding:8px 22px;border-radius:18px;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);
+  border:1px solid;min-width:220px;text-align:center;pointer-events:none}
+.scanning{color:var(--blue);border-color:rgba(79,195,247,.35);animation:scanGlow 1s infinite}
+.clean{color:var(--green);border-color:rgba(0,255,136,.35)}
+.warn{color:var(--yellow);border-color:rgba(255,211,42,.35)}
+.alert{color:var(--red);border-color:rgba(255,71,87,.35)}
+.camhint{position:absolute;bottom:12px;right:12px;font-size:9px;color:var(--muted);
+  background:rgba(0,0,0,.4);padding:3px 8px;border-radius:5px;pointer-events:none}
+/* Tunnel sign overlay */
+.tsign{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+  font-size:11px;font-weight:900;letter-spacing:.12em;color:#fff;
+  text-shadow:0 0 20px rgba(79,195,247,.8),0 0 40px rgba(79,195,247,.4);
+  background:rgba(0,0,0,.4);padding:5px 18px;border-radius:4px;border:1px solid rgba(79,195,247,.3)}
+
+/* LOG */
+#dlog{height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.drow{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;
+  background:rgba(255,255,255,.025);font-size:11px;animation:fu .2s ease;border:1px solid rgba(255,255,255,.03)}
+
+/* AI BARS */
+.abar-row{display:flex;align-items:center;gap:9px}
+.abar-lbl{width:88px;font-size:10.5px;color:var(--muted);text-align:right;flex-shrink:0}
+.abar-track{flex:1;background:rgba(255,255,255,.05);border-radius:4px;height:14px;overflow:hidden}
+.abar-fill{height:100%;border-radius:4px;transition:width .7s ease}
+.abar-val{width:36px;font-size:10.5px;font-weight:700;text-align:right;flex-shrink:0}
+
+/* MAP */
+#map{width:100%;height:500px;border-radius:12px;overflow:hidden;z-index:10}
+.wbtn{padding:5px 13px;border-radius:7px;border:1px solid var(--border);background:var(--glass);
+  color:var(--muted);font-size:10.5px;cursor:pointer;transition:all .2s;font-weight:600}
+.wbtn:hover,.wbtn.active{background:rgba(79,195,247,.12);border-color:var(--blue);color:var(--blue)}
+
+/* TWIN */
+input[type=range]{width:100%;accent-color:var(--orange);cursor:pointer}
+select,button{background:var(--glass);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 12px;font-size:11px;cursor:pointer;transition:all .2s}
+button:hover{border-color:var(--blue);color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;padding:8px 10px;color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border)}
+td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.025)}
+tr:hover td{background:rgba(255,255,255,.02)}
+.pstrip{display:flex;border-radius:7px;overflow:hidden;height:26px;margin:7px 0}
+.pseg{display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.85)}
+
+/* ════ SCAN DASHBOARD ════ */
+.scan-title{text-align:center;font-size:14px;font-weight:900;color:var(--blue);padding:4px 0 9px;letter-spacing:.1em;text-shadow:0 0 20px rgba(79,195,247,.35)}
+.scan-main-grid{display:grid;grid-template-columns:230px 1fr 230px;gap:8px;margin-bottom:8px;height:440px}
+.scan-left-col{display:flex;flex-direction:column;gap:7px}
+.scan-center-col{display:flex;flex-direction:column;gap:7px;height:440px;overflow:hidden}
+.scan-right-col{}
+.scan-subpanel{background:rgba(8,18,36,.85);border:1px solid rgba(79,195,247,.13);border-radius:8px;padding:7px;backdrop-filter:blur(10px)}
+.scan-panel-title{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#4a7090;margin-bottom:5px}
+.scan-cam-canvas{width:100%;height:152px;display:block;border-radius:5px;background:#040810;box-sizing:border-box}
+.scan-tb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.scan-small-canvas{width:100%;height:92px;display:block;border-radius:4px;background:#040810;box-sizing:border-box}
+.scan-3d-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+.density-legend{font-size:8px;color:#4a7090;text-align:center;width:88px;flex-shrink:0}
+.density-bar{width:100%;height:8px;border-radius:4px;background:linear-gradient(to right,#0033ff,#00aaff,#00ffcc,#aaff00,#ffff00,#ff4400);margin:3px 0}
+.zone-label{position:absolute;font-size:9px;font-weight:700;color:rgba(200,230,255,.82);background:rgba(0,8,24,.72);padding:2px 8px;border-radius:4px;border:1px solid rgba(79,195,247,.28);pointer-events:none;white-space:nowrap;z-index:10}
+
+
+.scan-side-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.scan-side-canvas{width:100%;height:76px;display:block;border-radius:4px;background:#040810;box-sizing:border-box}
+/* Result panel */
+.scan-result-panel{height:100%;display:flex;flex-direction:column}
+.res-scanning{background:linear-gradient(135deg,rgba(79,195,247,.18),rgba(0,40,90,.5));color:var(--blue);border:1px solid rgba(79,195,247,.3);border-radius:8px;text-align:center;font-size:20px;font-weight:900;padding:10px;margin-bottom:8px;letter-spacing:.04em;line-height:1.3}
+.res-pass{background:linear-gradient(135deg,#0a3d1a,#166a30);color:#fff;border:1px solid rgba(0,255,136,.3);border-radius:8px;text-align:center;font-size:26px;font-weight:900;padding:10px;margin-bottom:8px;letter-spacing:.04em;line-height:1.3;text-shadow:0 0 18px rgba(0,255,136,.4)}
+.res-warn{background:linear-gradient(135deg,#4a2f00,#7a5200);color:#ffd32a;border:1px solid rgba(255,211,42,.3);border-radius:8px;text-align:center;font-size:26px;font-weight:900;padding:10px;margin-bottom:8px;letter-spacing:.04em;line-height:1.3}
+.res-alert{background:linear-gradient(135deg,#4a0a0a,#7a1818);color:#fff;border:1px solid rgba(255,71,87,.3);border-radius:8px;text-align:center;font-size:26px;font-weight:900;padding:10px;margin-bottom:8px;letter-spacing:.04em;line-height:1.3;animation:scanGlow .6s infinite}
+.zone-check{display:flex;align-items:center;gap:7px;font-size:10.5px;padding:3px 2px;border-bottom:1px solid rgba(255,255,255,.04)}
+.zc-icon{font-size:9px;font-weight:900;width:15px;height:15px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.zcpend{background:rgba(255,255,255,.06);color:#555}
+.zcclean{background:rgba(0,255,136,.15);color:var(--green)}
+.zcwarn{background:rgba(255,211,42,.15);color:var(--yellow)}
+.zcalert{background:rgba(255,71,87,.15);color:var(--red)}
+.veh-info{background:rgba(0,0,0,.2);border-radius:6px;padding:7px;border:1px solid rgba(255,255,255,.05);margin-top:6px}
+/* AI detection */
+.ai-det-grid{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
+.ai-det-cell{text-align:center}
+.ai-det-canvas{width:100%;height:64px;border-radius:4px;display:block;background:#040810;box-sizing:border-box}
+.ai-det-label{font-size:7.5px;color:#4a7090;margin-top:3px;text-align:center;line-height:1.2}
+/* Process flow */
+.process-flow{display:flex;align-items:center;justify-content:space-between;gap:3px;overflow-x:auto}
+.proc-step{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);flex:1;transition:all .3s;min-width:0;cursor:default}
+.ps-active{background:rgba(79,195,247,.1)!important;border-color:rgba(79,195,247,.4)!important;box-shadow:0 0 14px rgba(79,195,247,.12)}
+.ps-done{background:rgba(0,255,136,.06)!important;border-color:rgba(0,255,136,.25)!important}
+.proc-icon{font-size:14px;flex-shrink:0}
+.proc-name{font-size:8.5px;font-weight:700;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proc-sub{font-size:7.5px;color:#4a7090;font-weight:400;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proc-arrow{color:rgba(255,255,255,.18);font-size:12px;flex-shrink:0}
+
+/* ════ AUTO-CLEAN SYSTEM ════ */
+.clean-wrap{display:grid;grid-template-columns:1fr 268px;gap:10px}
+.clean-phase{display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(0,0,0,.35);
+  border:1px solid rgba(79,195,247,.2);border-radius:8px;margin-bottom:8px;font-size:12px;font-weight:700}
+.clean-phase-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.cam-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+.cam-cell{position:relative;border-radius:8px;overflow:hidden;background:#020810;
+  border:2px solid rgba(79,195,247,.1);aspect-ratio:16/9;transition:border-color .3s,box-shadow .3s}
+.cam-cell.scanning{border-color:rgba(79,195,247,.5);box-shadow:0 0 14px rgba(79,195,247,.3),inset 0 0 40px rgba(79,195,247,.05);animation:csweep 2s linear infinite}
+.cam-cell.cleaning{border-color:rgba(0,255,136,.5);box-shadow:0 0 18px rgba(0,255,136,.35),inset 0 0 40px rgba(0,255,136,.07);animation:cpulse 1.2s ease-in-out infinite}
+@keyframes csweep{0%,100%{box-shadow:0 0 8px rgba(79,195,247,.15)}50%{box-shadow:0 0 22px rgba(79,195,247,.55),inset 0 0 40px rgba(79,195,247,.08)}}
+@keyframes cpulse{0%,100%{box-shadow:0 0 10px rgba(0,255,136,.25)}50%{box-shadow:0 0 28px rgba(0,255,136,.65),inset 0 0 40px rgba(0,255,136,.12)}}
+.cam-bg-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cam-overlay-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.cam-label{position:absolute;top:6px;left:8px;font-size:9px;font-weight:700;
+  color:rgba(180,220,255,.85);background:rgba(0,8,24,.72);padding:2px 8px;
+  border-radius:4px;border:1px solid rgba(79,195,247,.22);pointer-events:none;letter-spacing:.06em;z-index:5}
+.det-overlay{position:absolute;border-radius:5px;pointer-events:none;
+  border:2px solid transparent;transition:border-color .3s,box-shadow .3s;z-index:4}
+.det-overlay.active{border-color:rgba(255,71,87,.95);
+  box-shadow:0 0 16px rgba(255,71,87,.55),inset 0 0 40px rgba(255,71,87,.12);animation:detFlash .45s ease-in-out}
+.det-overlay.cleaned{border-color:rgba(0,255,136,.75);box-shadow:0 0 14px rgba(0,255,136,.4),inset 0 0 30px rgba(0,255,136,.1)}
+@keyframes detFlash{0%{opacity:0;transform:scale(.92)}60%{opacity:1;transform:scale(1.02)}100%{opacity:1;transform:scale(1)}}
+.det-tag{position:absolute;top:-19px;left:0;font-size:8.5px;font-weight:800;color:#ff4757;
+  background:rgba(0,0,0,.88);padding:2px 7px;border-radius:3px;white-space:nowrap;letter-spacing:.04em;border:1px solid rgba(255,71,87,.3)}
+.det-overlay.cleaned .det-tag{color:var(--green);border-color:rgba(0,255,136,.3)}
+.thumb-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}
+.thumb-cell{text-align:center}
+.thumb-canvas{width:100%;border-radius:5px;display:block;background:#020810;
+  border:1px solid rgba(255,255,255,.06);transition:border-color .3s,box-shadow .3s}
+.thumb-cell.found .thumb-canvas{border-color:rgba(255,71,87,.65);box-shadow:0 0 8px rgba(255,71,87,.35)}
+.thumb-cell.cleaned .thumb-canvas{border-color:rgba(0,255,136,.55);box-shadow:0 0 8px rgba(0,255,136,.28)}
+.thumb-lbl{font-size:7.5px;color:#4a7090;margin-top:3px;text-align:center;line-height:1.3}
+/* Nozzle grid */
+.noz-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.noz-cell{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.07);border-radius:7px;
+  padding:8px 6px;text-align:center;transition:all .3s}
+.noz-cell.on{border-color:rgba(0,255,136,.5);background:rgba(0,255,136,.09);box-shadow:0 0 12px rgba(0,255,136,.15)}
+.noz-icon{font-size:16px;margin-bottom:3px}
+.noz-name{font-size:8px;color:var(--muted);line-height:1.35;margin-bottom:4px}
+.noz-val{font-size:11px;font-weight:800;color:#1a3a20;transition:color .3s}
+.noz-cell.on .noz-val{color:var(--green)}
+/* System log */
+.slog{height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:10px}
+.slog-row{padding:4px 7px;border-radius:5px;background:rgba(255,255,255,.025);
+  border:1px solid rgba(255,255,255,.03);animation:fu .2s ease;line-height:1.4}
+/* Clean buttons */
+.clbtn{width:100%;padding:9px;border-radius:8px;font-size:12px;font-weight:700;
+  letter-spacing:.05em;cursor:pointer;transition:all .2s;border:1px solid;margin-bottom:6px;display:block}
+.clbtn-start{background:rgba(0,255,136,.13);border-color:rgba(0,255,136,.4);color:var(--green)}
+.clbtn-start:hover:not(:disabled){background:rgba(0,255,136,.24);box-shadow:0 0 18px rgba(0,255,136,.2)}
+.clbtn-start:disabled{opacity:.5;cursor:default}
+.clbtn-reset{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:var(--muted)}
+.clbtn-reset:hover{border-color:var(--blue);color:var(--blue)}
+.spd-row{display:flex;gap:5px;margin-bottom:8px}
+.spd-btn{flex:1;padding:5px 2px;border-radius:6px;font-size:10.5px;font-weight:700;
+  border:1px solid rgba(255,255,255,.1);background:var(--glass);color:var(--muted);cursor:pointer;transition:all .2s}
+.spd-btn.active{background:rgba(79,195,247,.14);border-color:var(--blue);color:var(--blue)}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="logo">🛡️</div>
+  <div class="ltxt">
+    <h1>Smart <span>Biosecurity</span> Export Inspection</h1>
+    <p>MIDTHaI Research Center × มหาวิทยาลัยเทคโนโลยีสุรนารี — ท่าเรือแหลมฉบัง ชลบุรี</p>
+  </div>
+  <div class="hkpis">
+    <div class="hkpi"><div class="v" id="hv1" style="color:var(--orange)">0</div><div class="l">ตรวจวันนี้</div></div>
+    <div class="hkpi"><div class="v" id="hv2" style="color:var(--green)">0</div><div class="l">ผ่านสะอาด</div></div>
+    <div class="hkpi"><div class="v" id="hv3" style="color:var(--red)">0</div><div class="l">พบปนเปื้อน</div></div>
+    <div class="hkpi"><div class="v" id="hv4" style="color:var(--blue)">99.2%</div><div class="l">Clean Rate</div></div>
+  </div>
+  <div class="sys"><div class="pu"></div>ONLINE</div>
+  <div id="clk">--:--:--</div>
+</div>
+
+<div id="tabs">
+  <div class="tab active" onclick="goTab('dash',this)">📊 Dashboard</div>
+  <div class="tab" onclick="goTab('tun',this)">🚗 อุโมงค์ 3D <span class="tbadge" id="tba">0</span></div>
+  <div class="tab" onclick="goTab('map',this)">🗺️ แผนที่จริง</div>
+  <div class="tab" onclick="goTab('twin',this)">⚙️ Digital Twin</div>
+  <div class="tab" onclick="goTab('rpt',this)">📈 รายงาน</div>
+  <div class="tab" onclick="goTab('clean',this)">🧹 ทำความสะอาด</div>
+</div>
+
+<div id="content">
+
+<!-- ══ DASHBOARD ══ -->
+<div id="tab-dash" class="panel active">
+  <div class="grid g4" style="margin-bottom:14px">
+    <div class="card kbig" style="border-color:rgba(255,107,53,.15)">
+      <div class="v o" id="kd1">1,247</div><div class="l">รถยนต์ผ่านตรวจ</div><div class="t tu">▲ +12% สัปดาห์นี้</div>
+      <canvas id="sp1" height="32" style="margin-top:6px"></canvas>
+    </div>
+    <div class="card kbig" style="border-color:rgba(0,255,136,.15)">
+      <div class="v g">99.2%</div><div class="l">อัตรา CLEAN</div><div class="t tu">▲ เพิ่ม 0.3%</div>
+      <canvas id="sp2" height="32" style="margin-top:6px"></canvas>
+    </div>
+    <div class="card kbig" style="border-color:rgba(79,195,247,.15)">
+      <div class="v">4.2 <span style="font-size:16px;color:var(--muted)">นาที</span></div><div class="l">เวลาตรวจเฉลี่ย/คัน</div><div class="t tu">▼ ลดลง 18%</div>
+      <canvas id="sp3" height="32" style="margin-top:6px"></canvas>
+    </div>
+    <div class="card kbig" style="border-color:rgba(167,139,250,.15)">
+      <div class="v" style="background:linear-gradient(135deg,#fff 30%,var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent">฿2.4M</div>
+      <div class="l">ประหยัดต้นทุน</div><div class="t tu">▲ ROI 380%</div>
+      <canvas id="sp4" height="32" style="margin-top:6px"></canvas>
+    </div>
+  </div>
+  <div class="grid g52" style="gap:14px">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card"><div class="ch"><div class="dot" style="background:var(--blue)"></div>รถยนต์ผ่านตรวจ 7 วันล่าสุด</div><canvas id="ch-daily" height="130"></canvas></div>
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--green)"></div>วัชพืชที่ตรวจพบ</div>
+        <div style="display:flex;gap:14px;align-items:center">
+          <canvas id="ch-wd" width="140" height="140"></canvas>
+          <div id="wleg" style="flex:1;display:flex;flex-direction:column;gap:8px;font-size:10.5px"></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="grid g2" style="gap:14px">
+        <div class="card">
+          <div class="ch"><div class="dot" style="background:var(--green)"></div>อุปกรณ์</div>
+          <div id="devs"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div class="dot" style="background:var(--orange)"></div>ความคืบหน้า</div>
+          <div class="pstrip">
+            <div class="pseg" style="width:25%;background:linear-gradient(90deg,#e87722,#ff8c42)">Ph.1 ✓</div>
+            <div class="pseg" style="width:28%;background:linear-gradient(90deg,#1a6b35,#2e8b57)">Ph.2 ▶</div>
+            <div class="pseg" style="width:26%;background:rgba(31,57,100,.7)">Ph.3</div>
+            <div class="pseg" style="width:21%;background:rgba(55,71,90,.4)">Ph.4</div>
+          </div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+            <div><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px"><span>โดรน LiDAR</span><span style="color:var(--green)">100%</span></div><div class="pbar"><div class="pfill" style="width:100%;background:var(--green)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px"><span>AI Accuracy</span><span style="color:var(--orange)">94.7%</span></div><div class="pbar"><div class="pfill" style="width:94.7%;background:var(--orange)"></div></div></div>
+            <div><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px"><span>พื้นที่สำรวจ</span><span style="color:var(--blue)">71%</span></div><div class="pbar"><div class="pfill" style="width:71%;background:var(--blue)"></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--red)"></div>Live Feed <span style="margin-left:auto;font-size:9px;color:var(--green)">● LIVE</span></div>
+        <div id="lf" style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 3D TUNNEL — FULL SCAN DASHBOARD ══ -->
+<div id="tab-tun" class="panel">
+  <div class="scan-title">แบบจำลอง 3D สแกนรอบคัน (Point Cloud)</div>
+
+  <div class="scan-main-grid">
+    <!-- LEFT: live cam + top/bottom views -->
+    <div class="scan-left-col">
+      <div class="scan-subpanel">
+        <div class="scan-panel-title">ภาพจริงขณะสแกน</div>
+        <canvas id="camView" class="scan-cam-canvas" width="230" height="152"></canvas>
+      </div>
+      <div class="scan-tb-grid">
+        <div class="scan-subpanel">
+          <div class="scan-panel-title">TOP VIEW (ด้านบน)</div>
+          <canvas id="topView" class="scan-small-canvas" width="110" height="92"></canvas>
+        </div>
+        <div class="scan-subpanel">
+          <div class="scan-panel-title">BOTTOM VIEW (ใต้ท้องรถ)</div>
+          <canvas id="botView" class="scan-small-canvas" width="110" height="92"></canvas>
+        </div>
+      </div>
+      <div class="scan-subpanel" style="font-size:10.5px;line-height:1.9;flex:1">
+        <div class="scan-panel-title">Live Status</div>
+        📡 LiDAR: <span style="color:var(--green)">ACTIVE</span><br>
+        🤖 AI: <span style="color:var(--green)">94.7%</span><br>
+        🚗 <span id="hplate" style="color:var(--orange);font-weight:700">---</span><br>
+        ⏱️ <span id="htime" style="color:var(--blue);font-weight:700">0:00</span><br>
+        📦 คิว: <span id="hqueue" style="color:var(--yellow)">0</span>
+      </div>
+    </div>
+
+    <!-- CENTER: main 3D view + 4 side cameras -->
+    <div class="scan-center-col">
+      <div class="scan-subpanel" style="padding:7px;flex:1;display:flex;flex-direction:column">
+        <div class="scan-3d-header">
+          <div class="scan-panel-title" style="margin:0">3D VIEW</div>
+          <div class="density-legend">ความหนาแน่นของจุด<div class="density-bar"></div><div style="display:flex;justify-content:space-between;font-size:8px"><span>Low</span><span>High</span></div></div>
+        </div>
+        <div id="tcon">
+          <canvas id="tcanvas"></canvas>
+          <div class="zone-label" style="top:8px;left:50%;transform:translateX(-50%)">ด้านบน</div>
+          <div class="zone-label" style="top:44%;left:8px">ด้านซ้าย</div>
+          <div class="zone-label" style="top:44%;right:8px">ด้านขวา</div>
+          <div class="zone-label" style="bottom:24px;left:50%;transform:translateX(-50%)">ด้านหลัง</div>
+          <div class="zone-label" style="bottom:52px;left:34%">ใต้ท้องรถ</div>
+          <div class="tstat scanning" id="tstat">🔄 กำลังสแกน...</div>
+          <div class="camhint">🖱️ Drag: หมุน | Scroll: Zoom</div>
+          <div style="display:none"><div id="zentry"></div><div id="zlidar"></div><div id="zai"></div><div id="zunder"></div><div id="zexit"></div></div>
+        </div>
+      </div>
+      <div class="scan-side-grid">
+        <div class="scan-subpanel" style="padding:5px"><div class="scan-panel-title">LEFT SIDE VIEW (ด้านซ้าย)</div><canvas id="leftView" class="scan-side-canvas" width="120" height="76"></canvas></div>
+        <div class="scan-subpanel" style="padding:5px"><div class="scan-panel-title">RIGHT SIDE VIEW (ด้านขวา)</div><canvas id="rightView" class="scan-side-canvas" width="120" height="76"></canvas></div>
+        <div class="scan-subpanel" style="padding:5px"><div class="scan-panel-title">FRONT VIEW (ด้านหน้า)</div><canvas id="frontView" class="scan-side-canvas" width="120" height="76"></canvas></div>
+        <div class="scan-subpanel" style="padding:5px"><div class="scan-panel-title">REAR VIEW (ด้านหลัง)</div><canvas id="rearView" class="scan-side-canvas" width="120" height="76"></canvas></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: result panel -->
+    <div class="scan-right-col">
+      <div class="scan-subpanel scan-result-panel">
+        <div class="scan-panel-title" style="text-align:center;margin-bottom:8px">ผลการตรวจจับ</div>
+        <div id="resBadge" class="res-scanning">SCANNING<br><span style="font-size:9px;font-weight:400">กำลังวิเคราะห์...</span></div>
+        <div id="zoneChecks" style="margin-bottom:8px">
+          <div class="zone-check" id="zc0"><span class="zc-icon zcpend">•</span>&nbsp;ด้านบน</div>
+          <div class="zone-check" id="zc1"><span class="zc-icon zcpend">•</span>&nbsp;ด้านข้าง</div>
+          <div class="zone-check" id="zc2"><span class="zc-icon zcpend">•</span>&nbsp;ด้านหน้า</div>
+          <div class="zone-check" id="zc3"><span class="zc-icon zcpend">•</span>&nbsp;ด้านหลัง</div>
+          <div class="zone-check" id="zc4"><span class="zc-icon zcpend">•</span>&nbsp;ใต้ท้องรถ</div>
+          <div class="zone-check" id="zc5"><span class="zc-icon zcpend">•</span>&nbsp;ล้อและขุมล้อ</div>
+        </div>
+        <div style="text-align:center;border-top:1px solid rgba(255,255,255,.06);padding-top:8px;margin-bottom:8px">
+          <div style="font-size:8.5px;color:var(--muted)">เวลาที่ใช้ในการสแกน</div>
+          <div style="font-size:30px;font-weight:900;color:var(--green);letter-spacing:.1em" id="scanTimeDisp">00:00</div>
+          <div style="font-size:8.5px;color:var(--muted)">วินาที</div>
+        </div>
+        <div class="veh-info">
+          <div style="font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">ข้อมูลรถ</div>
+          <table style="width:100%;font-size:10px;border:none">
+            <tr><td style="color:var(--muted);padding:2px 0;width:46%">ทะเบียน</td><td style="color:var(--orange);font-weight:700" id="vinfoPlate">---</td></tr>
+            <tr><td style="color:var(--muted);padding:2px 0">ประเภท</td><td>Pickup Truck</td></tr>
+            <tr><td style="color:var(--muted);padding:2px 0">ยี่ห้อ</td><td>TOYOTA</td></tr>
+            <tr><td style="color:var(--muted);padding:2px 0">รุ่น</td><td style="color:var(--blue)">HILUX REVO</td></tr>
+            <tr><td style="color:var(--muted);padding:2px 0">สี</td><td>ขาว เพิร์ล</td></tr>
+            <tr><td style="color:var(--muted);padding:2px 0">เวลา</td><td id="vinfoTime">--:--:--</td></tr>
+            <tr><td style="color:var(--muted);padding:2px 0">วันที่</td><td id="vinfoDate">--/--/2568</td></tr>
+          </table>
+        </div>
+        <div class="grid g3" style="gap:5px;margin-top:8px">
+          <div style="text-align:center;background:rgba(0,255,136,.07);border-radius:6px;padding:6px;border:1px solid rgba(0,255,136,.12)"><div style="font-size:20px;font-weight:800;color:var(--green)" id="scclean">0</div><div style="font-size:8px;color:var(--muted)">CLEAN</div></div>
+          <div style="text-align:center;background:rgba(255,211,42,.07);border-radius:6px;padding:6px;border:1px solid rgba(255,211,42,.12)"><div style="font-size:20px;font-weight:800;color:var(--yellow)" id="scwarn">0</div><div style="font-size:8px;color:var(--muted)">WARN</div></div>
+          <div style="text-align:center;background:rgba(255,71,87,.07);border-radius:6px;padding:6px;border:1px solid rgba(255,71,87,.12)"><div style="font-size:20px;font-weight:800;color:var(--red)" id="scalert">0</div><div style="font-size:8px;color:var(--muted)">ALERT</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Detection 11 zones -->
+  <div class="scan-subpanel" style="margin-bottom:8px;padding:7px 9px">
+    <div class="ch" style="margin-bottom:6px"><div class="dot" style="background:var(--orange)"></div>จุดตรวจจับสำคัญ (AI Detection)</div>
+    <div class="ai-det-grid">
+      <div class="ai-det-cell"><canvas id="az0" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ขุมล้อหน้า-ซ้าย</div></div>
+      <div class="ai-det-cell"><canvas id="az1" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ขุมล้อหลัง-ซ้าย</div></div>
+      <div class="ai-det-cell"><canvas id="az2" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ขุมล้อหน้า-ขวา</div></div>
+      <div class="ai-det-cell"><canvas id="az3" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ขุมล้อหลัง-ขวา</div></div>
+      <div class="ai-det-cell"><canvas id="az4" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ใต้ท้องรถหน้า</div></div>
+      <div class="ai-det-cell"><canvas id="az5" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ใต้ท้องรถกลาง</div></div>
+      <div class="ai-det-cell"><canvas id="az6" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ใต้ท้องรถหลัง</div></div>
+      <div class="ai-det-cell"><canvas id="az7" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">กันชนหน้า</div></div>
+      <div class="ai-det-cell"><canvas id="az8" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">กันชนหลัง</div></div>
+      <div class="ai-det-cell"><canvas id="az9" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">ร่องประตู/ขอบ</div></div>
+      <div class="ai-det-cell"><canvas id="az10" class="ai-det-canvas" width="52" height="64"></canvas><div class="ai-det-label">หลังคา/ร่องน้ำ</div></div>
+    </div>
+  </div>
+
+  <!-- 7-step process flow -->
+  <div class="scan-subpanel" style="padding:8px 12px">
+    <div class="process-flow">
+      <div class="proc-step ps-active" id="ps0"><div class="proc-icon">🚗</div><div class="proc-name">1. ENTRY<span class="proc-sub">LPR / RFID</span></div></div>
+      <div class="proc-arrow">→</div>
+      <div class="proc-step" id="ps1"><div class="proc-icon">💨</div><div class="proc-name">2. PRE-CLEAN<span class="proc-sub">เป่าลม/ดูดฝุ่น</span></div></div>
+      <div class="proc-arrow">→</div>
+      <div class="proc-step" id="ps2"><div class="proc-icon">📡</div><div class="proc-name">3. 3D SCAN<span class="proc-sub">สแกนรอบคัน</span></div></div>
+      <div class="proc-arrow">→</div>
+      <div class="proc-step" id="ps3"><div class="proc-icon">🤖</div><div class="proc-name">4. AI ANALYSIS<span class="proc-sub">วิเคราะห์ด้วย AI</span></div></div>
+      <div class="proc-arrow">→</div>
+      <div class="proc-step" id="ps4"><div class="proc-icon">✅</div><div class="proc-name">5. RESULT<span class="proc-sub">PASS / FAIL</span></div></div>
+      <div class="proc-arrow">→</div>
+      <div class="proc-step" id="ps5"><div class="proc-icon">🧹</div><div class="proc-name">6. CLEANING<span class="proc-sub">ถ้าจำเป็น</span></div></div>
+      <div class="proc-arrow">→</div>
+      <div class="proc-step" id="ps6"><div class="proc-icon">🚦</div><div class="proc-name">7. EXIT<span class="proc-sub">ออกจากระบบ</span></div></div>
+    </div>
+  </div>
+
+  <div style="display:none"><div id="dlog"></div><div id="abars"></div><div id="cplate"></div><div id="ctime"></div><div id="cres"></div></div>
+</div>
+
+<!-- ══ MAP ══ -->
+<div id="tab-map" class="panel">
+  <div class="grid g53" style="gap:14px">
+    <div>
+      <div class="card" style="padding:10px 14px;margin-bottom:10px">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+          <div class="ch" style="margin:0">🌿</div>
+          <button class="wbtn active" onclick="sf('all',this)">ทั้งหมด</button>
+          <button class="wbtn" onclick="sf('typha',this)">ธูปฤาษี</button>
+          <button class="wbtn" onclick="sf('saccharum',this)">อ้อยป่า</button>
+          <button class="wbtn" onclick="sf('imperata',this)">หญ้าคา</button>
+          <button class="wbtn" onclick="sf('pennisetum',this)">หญ้าขจรจบ</button>
+          <button onclick="ldrone()" style="margin-left:auto">🚁 บินสำรวจ</button>
+          <button onclick="toggleMapStyle()" id="msbtn" style="margin-left:4px">🛰️ ดาวเทียม</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden"><div id="map"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--red)"></div>ระดับความเสี่ยงรายเขต</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>Core Zone</span><span class="badge bg">ต่ำ 15%</span></div><div class="pbar"><div class="pfill" style="width:15%;background:var(--green)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>Buffer Zone</span><span class="badge by">ปานกลาง 45%</span></div><div class="pbar"><div class="pfill" style="width:45%;background:var(--yellow)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>Surveillance Zone</span><span class="badge br">สูง 68%</span></div><div class="pbar"><div class="pfill" style="width:68%;background:var(--red)"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--orange)"></div>จุดระบาดล่าสุด</div>
+        <div id="wpts" style="display:flex;flex-direction:column;gap:5px;max-height:300px;overflow-y:auto"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--blue)"></div>สรุปโดรน</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:11px">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">เที่ยวบินสัปดาห์นี้</span><span style="color:var(--blue);font-weight:700">38 ชั่วโมง</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">พื้นที่ครอบคลุม</span><span style="color:var(--green);font-weight:700">5,680 ไร่</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">จุดวัชพืชที่พบ</span><span style="color:var(--orange);font-weight:700">23 จุด</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">จัดการแล้ว</span><span style="color:var(--green);font-weight:700">20 จุด</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DIGITAL TWIN ══ -->
+<div id="tab-twin" class="panel">
+  <div class="grid g52" style="gap:14px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--orange)"></div>พารามิเตอร์</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>อัตราเข้ารถ (คัน/ชม.)</span><span style="color:var(--orange);font-weight:700" id="rv">45</span></div><input type="range" min="10" max="120" value="45" oninput="sr('rv',this.value,1)"></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>เวลาตรวจ (นาที)</span><span style="color:var(--yellow);font-weight:700" id="tv">4.2</span></div><input type="range" min="10" max="150" value="42" oninput="sr('tv',this.value,10)"></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>อัตราปนเปื้อน (%)</span><span style="color:var(--red);font-weight:700" id="cv">0.8%</span></div><input type="range" min="0" max="100" value="8" oninput="sr2(this.value)"></div>
+          <div style="display:flex;gap:7px">
+            <button onclick="toggleSim()" id="tsimbtn" style="flex:1">⏸ หยุด</button>
+            <button onclick="resetSim()" style="flex:1">↺ รีเซ็ต</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--purple)"></div>Scenario</div>
+        <table><tr><th>กรณี</th><th>ซุ้ม</th><th>คัน/วัน</th><th>รอ(นาที)</th></tr>
+          <tr><td>ปัจจุบัน</td><td>1</td><td style="color:var(--yellow)">245</td><td style="color:var(--red)">8.4</td></tr>
+          <tr style="background:rgba(79,195,247,.04)"><td><b style="color:var(--blue)">แนะนำ ★</b></td><td>2</td><td style="color:var(--green)">428</td><td style="color:var(--green)">3.1</td></tr>
+          <tr><td>Maximum</td><td>3</td><td style="color:var(--green)">610</td><td style="color:var(--green)">1.8</td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="ch"><div class="dot" style="background:var(--blue)"></div>FlexSim Port Layout</div>
+        <canvas id="tcv" width="660" height="300"></canvas>
+        <div class="grid g4" style="gap:7px;margin-top:10px;text-align:center">
+          <div style="background:rgba(255,107,53,.08);border-radius:7px;padding:8px;border:1px solid rgba(255,107,53,.15)"><div style="font-size:20px;font-weight:800;color:var(--orange)" id="tw1">0</div><div style="font-size:9px;color:var(--muted)">คัน/วัน</div></div>
+          <div style="background:rgba(0,255,136,.08);border-radius:7px;padding:8px;border:1px solid rgba(0,255,136,.15)"><div style="font-size:20px;font-weight:800;color:var(--green)" id="tw2">0%</div><div style="font-size:9px;color:var(--muted)">Utilization</div></div>
+          <div style="background:rgba(255,211,42,.08);border-radius:7px;padding:8px;border:1px solid rgba(255,211,42,.15)"><div style="font-size:20px;font-weight:800;color:var(--yellow)" id="tw3">0</div><div style="font-size:9px;color:var(--muted)">รอ(นาที)</div></div>
+          <div style="background:rgba(255,71,87,.08);border-radius:7px;padding:8px;border:1px solid rgba(255,71,87,.15)"><div style="font-size:20px;font-weight:800;color:var(--red)" id="tw4">0</div><div style="font-size:9px;color:var(--muted)">Secondary</div></div>
+        </div>
+      </div>
+      <div class="card"><div class="ch"><div class="dot" style="background:var(--orange)"></div>Throughput</div><canvas id="ch-thru" height="110"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REPORTS ══ -->
+<div id="tab-rpt" class="panel">
+  <div class="grid g3" style="gap:12px;margin-bottom:14px">
+    <div class="card kbig" style="border-color:rgba(0,255,136,.15)"><div class="v g">≈ 0%</div><div class="l">ความเสี่ยงถูกกัก</div><div class="t tu">▼ จาก 3.2%</div></div>
+    <div class="card kbig" style="border-color:rgba(255,107,53,.15)"><div class="v o">฿2.4M</div><div class="l">ประหยัดต้นทุน</div><div class="t tu">▲ ROI 380%</div></div>
+    <div class="card kbig" style="border-color:rgba(79,195,247,.15)"><div class="v">94.7%</div><div class="l">AI Accuracy</div><div class="t tu">▲ เป้า 95%</div></div>
+  </div>
+  <div class="grid g2" style="gap:14px">
+    <div class="card"><div class="ch"><div class="dot" style="background:var(--orange)"></div>แนวโน้มวัชพืชรายเดือน</div><canvas id="ch-tr" height="180"></canvas></div>
+    <div class="card"><div class="ch"><div class="dot" style="background:var(--green)"></div>ก่อน–หลังโครงการ</div><canvas id="ch-cmp" height="180"></canvas></div>
+    <div class="card"><div class="ch"><div class="dot" style="background:var(--blue)"></div>รายงานสัปดาห์</div>
+      <table><tr><th>วันที่</th><th>รถยนต์</th><th>Clean</th><th>Alert</th><th>สถานะ</th></tr>
+        <tr><td>25 มิ.ย.</td><td>312</td><td>309</td><td>3</td><td><span class="badge bg">ผ่าน</span></td></tr>
+        <tr><td>24 มิ.ย.</td><td>287</td><td>285</td><td>2</td><td><span class="badge bg">ผ่าน</span></td></tr>
+        <tr><td>23 มิ.ย.</td><td>341</td><td>336</td><td>5</td><td><span class="badge by">เฝ้าระวัง</span></td></tr>
+        <tr><td>22 มิ.ย.</td><td>298</td><td>297</td><td>1</td><td><span class="badge bg">ผ่าน</span></td></tr>
+      </table>
+    </div>
+    <div class="card"><div class="ch"><div class="dot" style="background:var(--purple)"></div>ชั่วโมงบินโดรน</div><canvas id="ch-dr" height="180"></canvas></div>
+  </div>
+</div>
+
+<!-- ══ AUTO-CLEAN SYSTEM ══ -->
+<div id="tab-clean" class="panel">
+  <div class="scan-title">🧹 ระบบทำความสะอาดอัตโนมัติ — Biosecurity Auto-Clean Gate</div>
+
+  <!-- Phase bar -->
+  <div class="clean-phase">
+    <div class="clean-phase-dot" id="cl-phdot" style="background:var(--blue)"></div>
+    <span id="cl-phtext">🔵 รอเริ่มระบบ — กดปุ่ม START</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:400">
+      <span style="font-size:10px;color:var(--muted)">Speed:</span>
+      <div class="spd-row" style="margin:0">
+        <button class="spd-btn active" id="clspd1" onclick="clSetSpd(1,this)">1×</button>
+        <button class="spd-btn" id="clspd2" onclick="clSetSpd(2,this)">2×</button>
+        <button class="spd-btn" id="clspd3" onclick="clSetSpd(3,this)">3×</button>
+      </div>
+      <div style="font-size:13px;font-weight:800;color:var(--blue);min-width:48px;text-align:right" id="cl-timer">0.0s</div>
+    </div>
+  </div>
+
+  <div class="clean-wrap">
+    <!-- LEFT: 4-camera grid + thumb strip -->
+    <div>
+      <div class="cam-grid">
+        <!-- CAM LEFT -->
+        <div class="cam-cell" id="cell-left">
+          <canvas id="clcam-left" class="cam-bg-canvas"></canvas>
+          <canvas id="cvs-left" class="cam-overlay-canvas"></canvas>
+          <div class="det-overlay" id="box-fl" style="left:6%;top:28%;width:26%;height:48%">
+            <div class="det-tag">⚠ FL WHEEL ARCH</div>
+          </div>
+          <div class="det-overlay" id="box-rl" style="left:60%;top:28%;width:26%;height:48%">
+            <div class="det-tag">RL WHEEL ARCH</div>
+          </div>
+          <div class="cam-label">📷 CAM-LEFT  ด้านซ้าย</div>
+        </div>
+        <!-- CAM RIGHT -->
+        <div class="cam-cell" id="cell-right">
+          <canvas id="clcam-right" class="cam-bg-canvas"></canvas>
+          <canvas id="cvs-right" class="cam-overlay-canvas"></canvas>
+          <div class="det-overlay" id="box-rr" style="left:8%;top:28%;width:26%;height:48%">
+            <div class="det-tag">⚠ RR WHEEL ARCH</div>
+          </div>
+          <div class="det-overlay" id="box-fr" style="left:62%;top:28%;width:26%;height:48%">
+            <div class="det-tag">FR WHEEL ARCH</div>
+          </div>
+          <div class="cam-label">📷 CAM-RIGHT  ด้านขวา</div>
+        </div>
+        <!-- CAM FRONT -->
+        <div class="cam-cell" id="cell-front">
+          <canvas id="clcam-front" class="cam-bg-canvas"></canvas>
+          <canvas id="cvs-front" class="cam-overlay-canvas"></canvas>
+          <div class="det-overlay" id="box-uf" style="left:28%;top:52%;width:44%;height:26%">
+            <div class="det-tag">UF UNDERBODY FRONT</div>
+          </div>
+          <div class="det-overlay" id="box-um" style="left:22%;top:60%;width:56%;height:26%">
+            <div class="det-tag">⚠ UM UNDERBODY CENTER</div>
+          </div>
+          <div class="cam-label">📷 CAM-FRONT  ด้านหน้า</div>
+        </div>
+        <!-- CAM REAR -->
+        <div class="cam-cell" id="cell-rear">
+          <canvas id="clcam-rear" class="cam-bg-canvas"></canvas>
+          <canvas id="cvs-rear" class="cam-overlay-canvas"></canvas>
+          <div class="det-overlay" id="box-ur" style="left:22%;top:55%;width:56%;height:28%">
+            <div class="det-tag">UR UNDERBODY REAR</div>
+          </div>
+          <div class="cam-label">📷 CAM-REAR  ด้านหลัง</div>
+        </div>
+      </div>
+
+      <!-- Detection thumbnail strip -->
+      <div class="thumb-strip">
+        <div class="thumb-cell" id="th-fl"><canvas id="tmc-fl" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">FL ขุมล้อ<br>หน้า-ซ้าย</div></div>
+        <div class="thumb-cell" id="th-rl"><canvas id="tmc-rl" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">RL ขุมล้อ<br>หลัง-ซ้าย</div></div>
+        <div class="thumb-cell" id="th-fr"><canvas id="tmc-fr" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">FR ขุมล้อ<br>หน้า-ขวา</div></div>
+        <div class="thumb-cell" id="th-rr"><canvas id="tmc-rr" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">RR ขุมล้อ<br>หลัง-ขวา</div></div>
+        <div class="thumb-cell" id="th-uf"><canvas id="tmc-uf" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">UF ใต้ท้อง<br>หน้า</div></div>
+        <div class="thumb-cell" id="th-um"><canvas id="tmc-um" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">UM ใต้ท้อง<br>กลาง</div></div>
+        <div class="thumb-cell" id="th-ur"><canvas id="tmc-ur" class="thumb-canvas" height="52"></canvas><div class="thumb-lbl">UR ใต้ท้อง<br>หลัง</div></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: control panel -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <!-- Nozzle status -->
+      <div class="scan-subpanel">
+        <div class="scan-panel-title">💧 Nozzle Control Status</div>
+        <div class="noz-grid">
+          <div class="noz-cell" id="noz0"><div class="noz-icon">💨</div><div class="noz-name">ลมเป่าบน<br>Top Blow</div><div class="noz-val" id="nv0">—</div></div>
+          <div class="noz-cell" id="noz1"><div class="noz-icon">🌀</div><div class="noz-name">ลมเป่าข้าง<br>Side Blow</div><div class="noz-val" id="nv1">—</div></div>
+          <div class="noz-cell" id="noz2"><div class="noz-icon">🔵</div><div class="noz-name">ดูดซุ้มล้อ<br>Wheel Vac</div><div class="noz-val" id="nv2">—</div></div>
+          <div class="noz-cell" id="noz3"><div class="noz-icon">⚫</div><div class="noz-name">ดูดใต้ท้อง<br>Under Vac</div><div class="noz-val" id="nv3">—</div></div>
+        </div>
+      </div>
+      <!-- Zone checklist -->
+      <div class="scan-subpanel">
+        <div class="scan-panel-title">🎯 Zone Status</div>
+        <div id="cl-zones" style="display:flex;flex-direction:column;gap:3px;font-size:10.5px"></div>
+      </div>
+      <!-- Buttons -->
+      <button class="clbtn clbtn-start" id="cl-startbtn" onclick="clStart()">▶ START ทำความสะอาดอัตโนมัติ</button>
+      <button class="clbtn clbtn-reset" style="margin-bottom:0" onclick="clReset()">↺ RESET</button>
+      <!-- System log -->
+      <div class="scan-subpanel" style="flex:1">
+        <div class="scan-panel-title">📋 System Log</div>
+        <div class="slog" id="cl-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+<div id="af"></div>
+
+<!-- ═══════════════ SCRIPTS ═══════════════ -->
+<script>
+// ─── GLOBALS ───
+const PLATES=['กข-4821','นบ-1102','ชบ-8833','กท-4455','สก-2211','อย-9901','ชม-3302','นร-5544'];
+const WEEDS=['ธูปฤาษี','อ้อยป่า (เลา)','หญ้าคา','หญ้าขจรจบ'];
+const WCOLS=['#ff4757','#ff6b35','#ffd32a','#a78bfa'];
+const WKEYS=['typha','saccharum','imperata','pennisetum'];
+let totalInsp=0,cleanCnt=0,warnCnt=0,alertCnt=0;
+let dlog=[],liveFeed=[];
+let contamRate=0.8,simRate=45,simTime=4.2;
+let twOn=true,twinF=0,twinAnim=null,twParts=[];
+let map=null,heatL=null,mapSat=false;
+
+// Clock
+setInterval(()=>{document.getElementById('clk').textContent=new Date().toLocaleTimeString('th-TH');},1000);
+
+// ─── TABS ───
+function goTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');document.getElementById('tab-'+id).classList.add('active');
+  if(id==='tun'&&!threeReady){setTimeout(initThree,80);}else if(id==='tun'&&renderer){const c=document.getElementById('tcon');renderer.setSize(c.clientWidth||700,c.clientHeight||300);}
+  if(id==='map'&&!map) initMap();
+  if(id==='twin'){if(!chThru)initThruChart();startTwin();}
+  if(id==='rpt'&&!rptDone) initReports();
+}
+
+// ─── TOAST ───
+function toast(t,b,type='ti'){
+  const f=document.getElementById('af');
+  const el=Object.assign(document.createElement('div'),{className:`toast ${type}`});
+  el.innerHTML=`<div class="tt">${t}</div><div class="tb">${b}</div>`;
+  f.prepend(el);setTimeout(()=>{el.style.cssText='opacity:0;transform:translateX(36px);transition:all .3s';setTimeout(()=>el.remove(),310);},4200);
+  if(f.children.length>4)f.lastChild?.remove();
+}
+
+// ─── DASHBOARD ───
+function initDash(){
+  const sp=(id,d,c)=>new Chart(document.getElementById(id),{type:'line',data:{labels:d.map((_,i)=>i),datasets:[{data:d,borderColor:c,borderWidth:1.8,fill:true,backgroundColor:c+'15',tension:.4,pointRadius:0}]},options:{plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:500}}});
+  sp('sp1',[180,210,245,278,312,298,341,287,315,312],'#ff6b35');
+  sp('sp2',[98,98.5,99,99.2,99.1,99.3,99.2,99,99.2,99.2],'#00ff88');
+  sp('sp3',[8.5,7.2,6.1,5.8,5,4.8,4.5,4.3,4.2,4.2],'#4fc3f7');
+  sp('sp4',[0,0.2,0.5,0.8,1.1,1.5,1.8,2.1,2.3,2.4],'#a78bfa');
+  new Chart(document.getElementById('ch-daily'),{type:'bar',data:{labels:['จ','อ','พ','พฤ','ศ','ส','อา'],datasets:[{data:[245,312,278,341,298,315,287],backgroundColor:'rgba(79,195,247,.25)',borderColor:'#4fc3f7',borderWidth:1.5,borderRadius:5}]},options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#5a7fa0'}},y:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#5a7fa0'}}}}});
+  const wc=[42,31,28,19];
+  new Chart(document.getElementById('ch-wd'),{type:'doughnut',data:{labels:WEEDS,datasets:[{data:wc,backgroundColor:WCOLS,borderColor:'#071220',borderWidth:3}]},options:{plugins:{legend:{display:false}},cutout:'66%'}});
+  document.getElementById('wleg').innerHTML=WEEDS.map((w,i)=>`<div style="display:flex;align-items:center;gap:8px"><div style="width:9px;height:9px;border-radius:2px;background:${WCOLS[i]};flex-shrink:0"></div><div><div style="font-weight:600">${w}</div><div style="color:var(--muted);font-size:9.5px">${wc[i]} จุด</div></div></div>`).join('');
+  const devs=[{n:'โดรน VTOL #1',s:'online',b:87},{n:'Multi-rotor #2',s:'online',b:72},{n:'Multi-rotor #3',s:'online',b:91},{n:'Multi-rotor #4',s:'charging',b:34},{n:'LiDAR Gantry A',s:'online',b:100},{n:'AI Vision Cam',s:'online',b:100}];
+  document.getElementById('devs').innerHTML=devs.map(d=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.03)"><div style="width:7px;height:7px;border-radius:50%;background:${d.s==='online'?'var(--green)':d.s==='charging'?'var(--yellow)':'var(--red)'};flex-shrink:0"></div><div style="flex:1;font-size:10.5px">${d.n}</div><div style="width:44px;height:3.5px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden"><div style="width:${d.b}%;height:100%;background:${d.b>60?'var(--green)':d.b>30?'var(--yellow)':'var(--red)'}"></div></div></div>`).join('');
+}
+initDash();
+
+// ═══════════════════════════════════════════════════════════════
+//  THREE.JS — BIOSECURITY INSPECTION TUNNEL
+// ═══════════════════════════════════════════════════════════════
+let threeReady=false,renderer,scene,camera,animId;
+let carGroup,scanBeams=[],ptCloud=[],scanT=0;
+let isDrag=false,prevMX=0,prevMY=0,camTh=0.2,camPh=0.35,camR=20;
+let carX=-22,carPhase=0,scanTick=0,carResult='SCANNING';
+let sigLight,exitGreenL,exitRedL;
+
+function initThree(){
+  threeReady=true;
+  const con=document.getElementById('tcon');
+  // Force layout recalc — measure after brief delay
+  const W=con.clientWidth||con.offsetWidth||700;
+  const H=con.clientHeight||con.offsetHeight||300;
+  renderer=new THREE.WebGLRenderer({canvas:document.getElementById('tcanvas'),antialias:true,alpha:false});
+  renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  // ResizeObserver keeps renderer in sync with container
+  if(window.ResizeObserver){
+    new ResizeObserver(()=>{
+      const c=document.getElementById('tcon');
+      const w=c.clientWidth,h=c.clientHeight;
+      if(w>10&&h>10){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+    }).observe(document.getElementById('tcon'));
+  }
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.4;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x020810);
+  // ── Studio Environment Map (after scene created) ──
+  try{
+    const ec=document.createElement('canvas');ec.width=512;ec.height=256;
+    const ex=ec.getContext('2d');
+    const eg=ex.createLinearGradient(0,0,0,256);
+    eg.addColorStop(0,'#08141e');eg.addColorStop(.25,'#102840');
+    eg.addColorStop(.48,'#284860');eg.addColorStop(.52,'#909880');
+    eg.addColorStop(.55,'#c0b080');eg.addColorStop(.7,'#282420');eg.addColorStop(1,'#040608');
+    ex.fillStyle=eg;ex.fillRect(0,0,512,256);
+    ex.fillStyle='rgba(255,248,220,.2)';ex.fillRect(0,130,512,5);
+    ex.fillStyle='rgba(180,210,255,.12)';ex.fillRect(160,0,190,55);
+    const et=new THREE.CanvasTexture(ec);
+    et.mapping=THREE.EquirectangularReflectionMapping;
+    const pmrem=new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envMap=pmrem.fromEquirectangular(et).texture;
+    scene.environment=envMap;
+    et.dispose();pmrem.dispose();
+  }catch(e){console.warn('EnvMap failed:',e);}
+  scene.fog=new THREE.FogExp2(0x020810,.025);
+  camera=new THREE.PerspectiveCamera(50,W/H,.1,200);
+  updateCam();
+
+  // ── Lighting ──
+  scene.add(new THREE.AmbientLight(0x446688,0.8));
+  // Fill light from below (bounce off wet floor)
+  scene.add(new THREE.HemisphereLight(0x5577aa,0x223344,0.6));
+  const dL=new THREE.DirectionalLight(0xd0e8ff,1.6);
+  dL.position.set(5,12,8);dL.castShadow=true;dL.shadow.mapSize.set(1024,1024);scene.add(dL);
+  const dL2=new THREE.DirectionalLight(0x4fc3f7,.6);
+  dL2.position.set(-8,6,-4);scene.add(dL2);
+  // Tunnel overhead scan bars (add car surface detail)
+  const dL3=new THREE.DirectionalLight(0xffffff,.4);dL3.position.set(0,10,0);scene.add(dL3);
+  // Warm under-car fill (floor bounce)
+  const dL4=new THREE.DirectionalLight(0x8899aa,.25);dL4.position.set(0,-3,0);scene.add(dL4);
+  // Scan array point lights (LiDAR strips)
+  [-3,-1,1,3].forEach(xp=>{
+    const sl=new THREE.PointLight(0x00ffcc,.35,12);sl.position.set(xp,4.5,0);scene.add(sl);
+  });
+
+  // ── Floor ──
+  const flMat=new THREE.MeshStandardMaterial({color:0x0c1a28,roughness:.08,metalness:.7,envMapIntensity:1.2});
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,16),flMat);
+  fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+  // Floor grid lines
+  const grid=new THREE.GridHelper(60,60,0x112233,0x0a1a2a);grid.position.y=.001;scene.add(grid);
+  // Yellow lane markers
+  addLaneLine(-2.5,40);addLaneLine(2.5,40);
+  // Inspection road markings (dashed center)
+  for(let xi=-12;xi<12;xi+=2){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(.15,.8),new THREE.MeshBasicMaterial({color:0xffd32a}));
+    m.rotation.x=-Math.PI/2;m.position.set(xi,0.002,0);scene.add(m);
+  }
+
+  // ── TUNNEL STRUCTURE ──
+  buildTunnel();
+
+  // ── Car ──
+  carGroup=buildCar();
+  carGroup.position.set(carX,0,0);
+  scene.add(carGroup);
+
+  // ── Mouse ──
+  const c=document.getElementById('tcon');
+  c.addEventListener('mousedown',e=>{isDrag=true;prevMX=e.clientX;prevMY=e.clientY;});
+  c.addEventListener('mousemove',e=>{if(!isDrag)return;camTh-=(e.clientX-prevMX)*.005;camPh=Math.max(.05,Math.min(1.3,camPh+(e.clientY-prevMY)*.004));prevMX=e.clientX;prevMY=e.clientY;updateCam();});
+  c.addEventListener('mouseup',()=>isDrag=false);
+  c.addEventListener('mouseleave',()=>isDrag=false);
+  c.addEventListener('wheel',e=>{camR=Math.max(7,Math.min(32,camR+e.deltaY*.015));updateCam();});
+
+  renderAIBars([2,1,0.5,0.3,8]);
+  animate();
+}
+
+function updateCam(){
+  if(!camera)return;
+  camera.position.set(camR*Math.sin(camTh)*Math.cos(camPh),camR*Math.sin(camPh),camR*Math.cos(camTh)*Math.cos(camPh));
+  camera.lookAt(0,1.5,0);
+}
+
+function addLaneLine(z,len){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(len,.08),new THREE.MeshBasicMaterial({color:0xffffff,opacity:.15,transparent:true}));
+  m.rotation.x=-Math.PI/2;m.position.set(0,0.001,z);scene.add(m);
+}
+
+function buildTunnel(){
+  const steel=new THREE.MeshStandardMaterial({color:0x2a4060,metalness:.8,roughness:.3});
+  const darkSteel=new THREE.MeshStandardMaterial({color:0x1a2d42,metalness:.85,roughness:.2});
+  const ledMat=new THREE.MeshStandardMaterial({color:0x4fc3f7,emissive:0x4fc3f7,emissiveIntensity:.9,transparent:true,opacity:.95});
+  const ledOrange=new THREE.MeshStandardMaterial({color:0xff6b35,emissive:0xff6b35,emissiveIntensity:.7});
+  const greenMat=new THREE.MeshStandardMaterial({color:0x00ff88,emissive:0x00ff88,emissiveIntensity:.8});
+  const redMat=new THREE.MeshStandardMaterial({color:0xff4757,emissive:0xff4757,emissiveIntensity:.8});
+  const signMat=new THREE.MeshStandardMaterial({color:0x0d2040,metalness:.5,roughness:.4});
+
+  const TW=12; // tunnel length
+  const TH=5.5; // tunnel height
+  const TS=3.8; // side wall width (half)
+  const wallH=TH;
+
+  // Side walls (left + right)
+  [-1,1].forEach(side=>{
+    const wallZ=side*(TS+.2);
+    // Main wall body
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(TW,.2,4),darkSteel);
+    wall.position.set(0,wallH/2,wallZ);wall.scale.y=wallH*5;wall.castShadow=true;
+    // Actually let's make a proper wall
+    const wg=new THREE.BoxGeometry(TW,wallH,.25);
+    const wm=new THREE.Mesh(wg,darkSteel);wm.position.set(0,wallH/2,wallZ);wm.castShadow=true;scene.add(wm);
+
+    // Vertical structural ribs every 3m
+    for(let xi=-TW/2+1.5;xi<=TW/2-1.5;xi+=3){
+      const rib=new THREE.Mesh(new THREE.BoxGeometry(.2,wallH,.35),steel);
+      rib.position.set(xi,wallH/2,wallZ);rib.castShadow=true;scene.add(rib);
+    }
+
+    // LED strip along top edge
+    const led=new THREE.Mesh(new THREE.BoxGeometry(TW,.12,.12),ledMat);
+    led.position.set(0,wallH,.18*side*-1+wallZ);scene.add(led);
+    scene.add(new THREE.PointLight(0x4fc3f7,.8,8));
+
+    // LED strip along bottom (floor level)
+    const ledB=new THREE.Mesh(new THREE.BoxGeometry(TW,.06,.08),ledMat);
+    ledB.position.set(0,.08,wallZ);scene.add(ledB);
+
+    // Orange accent strip
+    const acc=new THREE.Mesh(new THREE.BoxGeometry(TW,.06,.1),ledOrange);
+    acc.position.set(0,wallH*.6,wallZ*.98);scene.add(acc);
+
+    // Scanner pods on walls (LiDAR cylinders)
+    const podPos=[-4,-1.5,0,1.5,4];
+    podPos.forEach(px=>{
+      const pod=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.4,12),steel);
+      pod.position.set(px,2.8,wallZ*.85);pod.rotation.z=Math.PI/2;scene.add(pod);
+      const lhead=new THREE.Mesh(new THREE.SphereGeometry(.1,10,10),ledMat);
+      lhead.position.set(px,2.8,wallZ*.75);scene.add(lhead);
+    });
+
+    // Camera boxes on walls
+    [-3,3].forEach(px=>{
+      const cam=new THREE.Mesh(new THREE.BoxGeometry(.2,.18,.14),steel);
+      cam.position.set(px,1.8,wallZ*.9);scene.add(cam);
+      const lens=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.06,8),new THREE.MeshStandardMaterial({color:0x111,metalness:.9}));
+      lens.rotation.x=Math.PI/2;lens.position.set(px,1.8,wallZ*.82);scene.add(lens);
+    });
+
+    // Air jet nozzles (small boxes near bottom)
+    [-2,0,2].forEach(px=>{
+      const noz=new THREE.Mesh(new THREE.BoxGeometry(.1,.06,.08),steel);
+      noz.position.set(px,.25,wallZ*.85);scene.add(noz);
+    });
+  });
+
+  // Top beam
+  const topBeam=new THREE.Mesh(new THREE.BoxGeometry(TW,.4,TS*2+.45),steel);
+  topBeam.position.set(0,TH+.2,0);topBeam.castShadow=true;scene.add(topBeam);
+
+  // Top LED strip (ceiling)
+  const ceilLed=new THREE.Mesh(new THREE.BoxGeometry(TW*.9,.06,TS*1.6),ledMat);
+  ceilLed.position.set(0,TH,.0);scene.add(ceilLed);
+
+  // Top camera (center)
+  const topCam=new THREE.Mesh(new THREE.BoxGeometry(.25,.3,.25),steel);
+  topCam.position.set(0,TH-.1,0);scene.add(topCam);
+  const tcLens=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.08,8),new THREE.MeshStandardMaterial({color:0x111,metalness:.9}));
+  tcLens.position.set(0,TH-.32,0);scene.add(tcLens);
+
+  // Vertical entry/exit portals
+  buildPortal(-TW/2,steel,ledMat);
+  buildPortal(TW/2,steel,ledMat);
+
+  // SIGN on top beam
+  const signBox=new THREE.Mesh(new THREE.BoxGeometry(TW*.6,.5,.1),signMat);
+  signBox.position.set(0,TH+.05,TS+.08);scene.add(signBox);
+  // Blue border on sign
+  const signBorder=new THREE.Mesh(new THREE.BoxGeometry(TW*.6+.06,.5+.06,.08),ledMat);
+  signBorder.position.set(0,TH+.05,TS+.06);scene.add(signBorder);
+
+  // Exit traffic lights
+  exitGreenL=new THREE.Mesh(new THREE.SphereGeometry(.18,12,12),greenMat);
+  exitGreenL.position.set(TW/2+1,2.5,0);exitGreenL.visible=false;scene.add(exitGreenL);
+  const exitGPL=new THREE.PointLight(0x00ff88,0,6);exitGPL.position.set(TW/2+1,2.5,0);scene.add(exitGPL);
+
+  exitRedL=new THREE.Mesh(new THREE.SphereGeometry(.18,12,12),redMat);
+  exitRedL.position.set(TW/2+1,2.1,0);exitRedL.visible=false;scene.add(exitRedL);
+
+  // Under-vehicle scanner strip in floor
+  const uvStrip=new THREE.Mesh(new THREE.BoxGeometry(TW,.01,1.6),new THREE.MeshBasicMaterial({color:0x00ff88,transparent:true,opacity:.2}));
+  uvStrip.position.set(0,.003,0);scene.add(uvStrip);
+
+  // Pre-scan yellow striped floor area
+  for(let i=0;i<6;i++){
+    const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.4,TS*2),new THREE.MeshBasicMaterial({color:i%2===0?0xffd32a:0x0a1520,transparent:true,opacity:.35}));
+    stripe.rotation.x=-Math.PI/2;stripe.position.set(-TW/2-2.5+i*.8,0.002,0);scene.add(stripe);
+  }
+
+  // Ambient tunnel lights (strong blue-white)
+  const blueIn=new THREE.PointLight(0x88ccff,2.5,14);blueIn.position.set(0,4,0);scene.add(blueIn);
+  const blueL=new THREE.PointLight(0x4fc3f7,1.8,10);blueL.position.set(-4,3.5,0);scene.add(blueL);
+  const blueR=new THREE.PointLight(0x4fc3f7,1.8,10);blueR.position.set(4,3.5,0);scene.add(blueR);
+  const blueFL=new THREE.PointLight(0xffffff,1.2,12);blueFL.position.set(0,5,0);scene.add(blueFL);
+  sigLight=blueIn;
+}
+
+function buildPortal(x,steel,ledMat){
+  // Left post
+  const lp=new THREE.Mesh(new THREE.BoxGeometry(.3,5.5,.3),steel);lp.position.set(x,2.75,-3.8);scene.add(lp);
+  // Right post
+  const rp=new THREE.Mesh(new THREE.BoxGeometry(.3,5.5,.3),steel);rp.position.set(x,2.75,3.8);scene.add(rp);
+  // Top bar
+  const tb=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,8),steel);tb.position.set(x,5.5,0);scene.add(tb);
+  // LED on top bar
+  const lt=new THREE.Mesh(new THREE.BoxGeometry(.1,.15,7.8),ledMat);lt.position.set(x,5.3,0);scene.add(lt);
+}
+
+function buildCar(){
+  // ══════════════════════════════════════════════
+  //  Toyota Hilux Revo Double Cab — 3D Model
+  // ══════════════════════════════════════════════
+  const g=new THREE.Group();
+
+  // ── MATERIALS ──
+  const paintM =new THREE.MeshPhysicalMaterial({color:0xf8faff,metalness:.15,roughness:.06,clearcoat:1.0,clearcoatRoughness:.015,reflectivity:1,envMapIntensity:1.4});
+  const paintS =new THREE.MeshPhysicalMaterial({color:0xeef2f8,metalness:.18,roughness:.09,clearcoat:.95,clearcoatRoughness:.02,envMapIntensity:1.2});
+  const winM   =new THREE.MeshPhysicalMaterial({color:0x1a3460,transparent:true,opacity:.48,metalness:.05,roughness:.02,envMapIntensity:2.0,reflectivity:.9});
+  const chromeM=new THREE.MeshStandardMaterial({color:0xd8d8d8,metalness:1.0,roughness:.025,envMapIntensity:2.0});
+  const silverM=new THREE.MeshStandardMaterial({color:0x888888,metalness:.8,roughness:.3});
+  const darkM  =new THREE.MeshStandardMaterial({color:0x111111,roughness:.8});
+  const blackPL=new THREE.MeshStandardMaterial({color:0x181818,roughness:.75,metalness:.05});
+  const grillM =new THREE.MeshStandardMaterial({color:0x080808,roughness:.7});
+  const tyreM  =new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.96});
+  const rimM   =new THREE.MeshStandardMaterial({color:0x282828,metalness:.95,roughness:.10,envMapIntensity:1.8}); // dark gunmetal
+  const hlM    =new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:2});
+  const drlM   =new THREE.MeshStandardMaterial({color:0xffeecc,emissive:0xffeecc,emissiveIntensity:1.3});
+  const tlM    =new THREE.MeshStandardMaterial({color:0xff1500,emissive:0xff3300,emissiveIntensity:1.3});
+  const tlAM   =new THREE.MeshStandardMaterial({color:0xff7700,emissive:0xff8800,emissiveIntensity:.9});
+
+  // Layout constants (all in scene units, ground = y:0)
+  const GC=0.28;     // ground clearance
+  const BH=0.67;     // lower body panel height
+  const BT=GC+BH;   // body top  = 0.95
+  const CH=0.82;     // cab height
+  const CT=BT+CH;   // cabin top = 1.77
+
+  // ── LOWER BODY (full pickup length) ──
+  const lb=new THREE.Mesh(new THREE.BoxGeometry(4.82,BH,2.06),paintM);
+  lb.position.set(-.04,GC+BH/2,0);lb.castShadow=true;g.add(lb);
+  // Underbody skid plate
+  const ubp=new THREE.Mesh(new THREE.BoxGeometry(4.62,.07,1.9),darkM);ubp.position.set(-.04,GC*.38,0);g.add(ubp);
+
+  // ── SILLS & RUNNING BOARDS ──
+  [-1,1].forEach(s=>{
+    const sill=new THREE.Mesh(new THREE.BoxGeometry(4.62,.22,.2),blackPL);sill.position.set(-.04,GC+.11,s*1.13);g.add(sill);
+    const rb=new THREE.Mesh(new THREE.BoxGeometry(2.42,.065,.28),silverM);rb.position.set(-.18,GC+.07,s*1.21);g.add(rb);
+  });
+
+  // ── LONG HOOD (Hilux signature — twin raised ridges) ──
+  const hoodBase=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,2.02),paintM);hoodBase.position.set(1.54,BT+.02,0);g.add(hoodBase);
+  const hoodCtr =new THREE.Mesh(new THREE.BoxGeometry(1.86,.06,.98),paintM);hoodCtr.position.set(1.52,BT+.065,0);g.add(hoodCtr);
+  [-0.56,0.56].forEach(hz=>{
+    const ridge=new THREE.Mesh(new THREE.BoxGeometry(1.84,.065,.1),paintM);ridge.position.set(1.52,BT+.07,hz);g.add(ridge);
+  });
+  // Cowl (hood→windscreen angle)
+  const cowl=new THREE.Mesh(new THREE.BoxGeometry(.3,.32,2.02),paintM);cowl.position.set(.58,BT+.13,0);cowl.rotation.z=.54;g.add(cowl);
+
+  // ── A-PILLARS ──
+  [-1,1].forEach(s=>{
+    const ap=new THREE.Mesh(new THREE.BoxGeometry(.2,.58,.07),darkM);ap.position.set(.55,BT+.27,s*.98);ap.rotation.z=-.44;g.add(ap);
+  });
+
+  // ── DOUBLE CAB (shorter, boxier than SUV) ──
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.5,CH,2.02),paintM);cab.position.set(-.2,BT+CH/2,0);cab.castShadow=true;g.add(cab);
+  // Roof
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.44,.08,1.98),paintM);roof.position.set(-.2,CT,0);g.add(roof);
+  // Roof bow (slight crown)
+  const roofCrown=new THREE.Mesh(new THREE.BoxGeometry(1.34,.03,.8),paintM);roofCrown.position.set(-.2,CT+.04,0);g.add(roofCrown);
+  // Drip rails (roof edge trim)
+  [-1,1].forEach(s=>{const dr2=new THREE.Mesh(new THREE.BoxGeometry(1.4,.055,.055),darkM);dr2.position.set(-.2,CT+.02,s*.94);g.add(dr2);});
+  [-0.98,.98].forEach(rz=>{
+    const dr=new THREE.Mesh(new THREE.BoxGeometry(1.4,.04,.05),darkM);dr.position.set(-.2,CT+.025,rz);g.add(dr);
+  });
+
+  // ── WINDOWS ──
+  const fWin=new THREE.Mesh(new THREE.BoxGeometry(.055,.66,1.86),winM);fWin.position.set(.56,BT+.34,0);fWin.rotation.z=-.42;g.add(fWin);
+  const rWin=new THREE.Mesh(new THREE.BoxGeometry(.055,.58,1.86),winM);rWin.position.set(-.93,BT+.3,0);rWin.rotation.z=.18;g.add(rWin);
+  // B-pillar (between front and rear doors)
+  [-1,1].forEach(s=>{
+    const bp=new THREE.Mesh(new THREE.BoxGeometry(.09,CH*.68,.06),new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.75}));bp.position.set(-.18,BT+CH*.36,s*1.01);g.add(bp);
+    // B-pillar chrome strip
+    const bpc=new THREE.Mesh(new THREE.BoxGeometry(.04,CH*.6,.025),chromeM);bpc.position.set(-.18,BT+CH*.34,s*1.04);g.add(bpc);
+    // C-pillar (rear cab post)
+    const cp=new THREE.Mesh(new THREE.BoxGeometry(.1,CH*.55,.07),new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.75}));cp.position.set(-.86,BT+CH*.3,s*1.01);g.add(cp);
+  });
+  [-1,1].forEach(s=>{
+    // Front door window
+    const sw1=new THREE.Mesh(new THREE.BoxGeometry(.72,.46,.038),winM);sw1.position.set(.16,BT+.42,s*1.02);g.add(sw1);
+    // Rear door window
+    const sw2=new THREE.Mesh(new THREE.BoxGeometry(.58,.4,.038),winM);sw2.position.set(-.58,BT+.38,s*1.02);g.add(sw2);
+    // Rear quarter glass
+    const swQ=new THREE.Mesh(new THREE.BoxGeometry(.16,.28,.038),winM);swQ.position.set(-.9,BT+.27,s*1.02);g.add(swQ);
+  });
+
+  // ── DOOR PANELS ──
+  [-1,1].forEach(s=>{
+    const fd=new THREE.Mesh(new THREE.BoxGeometry(.76,BH*.86,.042),paintS);fd.position.set(.18,BT-BH*.21,s*1.05);g.add(fd);
+    const rd=new THREE.Mesh(new THREE.BoxGeometry(.62,BH*.86,.042),paintS);rd.position.set(-.56,BT-BH*.21,s*1.05);g.add(rd);
+    // Chrome belt line
+    const belt=new THREE.Mesh(new THREE.BoxGeometry(2.82,.035,.035),chromeM);belt.position.set(-.06,BT-.04,s*1.05);g.add(belt);
+    // Door handles
+    const dhF=new THREE.Mesh(new THREE.BoxGeometry(.22,.06,.04),chromeM);dhF.position.set(.22,BT-.07,s*1.09);g.add(dhF);
+    const dhR=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,.04),chromeM);dhR.position.set(-.52,BT-.07,s*1.09);g.add(dhR);
+  });
+
+  // ── WHEEL ARCH FLARES (signature wide black plastic — Hilux Revo) ──
+  [-1,1].forEach(s=>{
+    const fa=new THREE.Mesh(new THREE.BoxGeometry(1.38,.36,.26),blackPL);fa.position.set(1.44,GC+.22,s*1.12);g.add(fa);
+    const ra=new THREE.Mesh(new THREE.BoxGeometry(1.24,.36,.26),blackPL);ra.position.set(-1.5,GC+.22,s*1.12);g.add(ra);
+    const fat=new THREE.Mesh(new THREE.BoxGeometry(1.32,.06,.04),blackPL);fat.position.set(1.44,GC+.42,s*1.07);g.add(fat);
+    const rat=new THREE.Mesh(new THREE.BoxGeometry(1.18,.06,.04),blackPL);rat.position.set(-1.5,GC+.42,s*1.07);g.add(rat);
+  });
+
+  // ── PICKUP BED (open, high side walls) ──
+  const bFloor=new THREE.Mesh(new THREE.BoxGeometry(1.58,.07,1.94),darkM);bFloor.position.set(-1.68,BT+.04,0);g.add(bFloor);
+  [-1,1].forEach(s=>{
+    const bw=new THREE.Mesh(new THREE.BoxGeometry(1.54,.5,.08),paintM);bw.position.set(-1.68,BT+.29,s*.95);g.add(bw);
+    const bRail=new THREE.Mesh(new THREE.BoxGeometry(1.56,.07,.1),chromeM);bRail.position.set(-1.68,BT+.56,s*.97);g.add(bRail);
+    const bLiner=new THREE.Mesh(new THREE.BoxGeometry(1.46,.05,.06),darkM);bLiner.position.set(-1.68,BT+.52,s*.91);g.add(bLiner);
+  });
+  // Cab rear wall
+  const cabRear=new THREE.Mesh(new THREE.BoxGeometry(.09,CH,1.96),paintM);cabRear.position.set(-.94,BT+CH/2,0);g.add(cabRear);
+  // Tailgate
+  const tgate=new THREE.Mesh(new THREE.BoxGeometry(.09,.52,1.94),paintM);tgate.position.set(-2.47,BT+.28,0);g.add(tgate);
+  const tgBar=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,1.42),chromeM);tgBar.position.set(-2.49,BT+.14,0);g.add(tgBar);
+  // "HILUX" nameplate emboss on tailgate
+  const tgName=new THREE.Mesh(new THREE.BoxGeometry(.03,.06,.58),chromeM);tgName.position.set(-2.5,BT+.3,0);g.add(tgName);
+
+  // ── SPORT BAR / ROLL BAR in bed ──
+  const sbM=new THREE.MeshStandardMaterial({color:0x0e0e0e,metalness:.75,roughness:.3});
+  [-0.66,.66].forEach(sz=>{
+    const sv=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.64,12),sbM);sv.position.set(-.96,BT+.73,sz);g.add(sv);
+  });
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.44,12),sbM);sh.rotation.x=Math.PI/2;sh.position.set(-.96,BT+1.04,0);g.add(sh);
+  [-0.66,.66].forEach(sz=>{
+    const sc=new THREE.Mesh(new THREE.SphereGeometry(.044,10,10),sbM);sc.position.set(-.96,BT+1.04,sz);g.add(sc);
+  });
+
+  // ── FRONT BUMPER (chunky 3-section Hilux style) ──
+  const fbUp =new THREE.Mesh(new THREE.BoxGeometry(.15,.32,2.1),blackPL);fbUp.position.set(2.4,BT-.09,0);g.add(fbUp);
+  const fbLow=new THREE.Mesh(new THREE.BoxGeometry(.2,.34,2.07),blackPL);fbLow.position.set(2.38,GC+.17,0);g.add(fbLow);
+  const fbSkid=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,1.64),silverM);fbSkid.position.set(2.42,GC+.05,0);g.add(fbSkid);
+  [-1,1].forEach(s=>{
+    const bc=new THREE.Mesh(new THREE.BoxGeometry(.24,.52,.28),blackPL);bc.position.set(2.38,GC+.3,s*1.01);g.add(bc);
+    // Fog lights in lower bumper
+    const flH=new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.24),darkM);flH.position.set(2.43,GC+.22,s*.83);g.add(flH);
+    const flL=new THREE.Mesh(new THREE.BoxGeometry(.06,.09,.18),new THREE.MeshStandardMaterial({color:0xffffcc,emissive:0xffffcc,emissiveIntensity:.55}));
+    flL.position.set(2.45,GC+.22,s*.83);g.add(flL);
+  });
+  const towF=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),silverM);towF.position.set(2.5,GC+.12,-.52);g.add(towF);
+
+  // ── FRONT GRILLE (large chrome-surround + horizontal bars) ──
+  const grSurr=new THREE.Mesh(new THREE.BoxGeometry(.1,.38,1.86),chromeM);grSurr.position.set(2.38,BT-.1,0);g.add(grSurr);
+  const grFace=new THREE.Mesh(new THREE.BoxGeometry(.14,.3,1.78),grillM);grFace.position.set(2.41,BT-.1,0);g.add(grFace);
+  // 4 chrome horizontal bars
+  [-.19,-.07,.05,.17].forEach(gy=>{
+    const gb=new THREE.Mesh(new THREE.BoxGeometry(.08,.04,1.72),chromeM);gb.position.set(2.43,BT-.1+gy,0);g.add(gb);
+  });
+  // 3 vertical dividers
+  [-.56,0,.56].forEach(gz=>{
+    const gv=new THREE.Mesh(new THREE.BoxGeometry(.06,.26,.035),chromeM);gv.position.set(2.42,BT-.1,gz);g.add(gv);
+  });
+  // Toyota badge (oval)
+  const badge=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.05,28),chromeM);badge.rotation.x=Math.PI/2;badge.position.set(2.44,BT+.07,0);g.add(badge);
+  const badgeIn=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.06,28),grillM);badgeIn.rotation.x=Math.PI/2;badgeIn.position.set(2.45,BT+.07,0);g.add(badgeIn);
+  // Chrome stripe between grille and hood
+  const grTop=new THREE.Mesh(new THREE.BoxGeometry(.1,.07,1.9),chromeM);grTop.position.set(2.38,BT+.04,0);g.add(grTop);
+
+  // ── HEADLIGHTS (narrow wraparound + Z-shape LED DRL — Hilux signature) ──
+  [-1,1].forEach(s=>{
+    const hw=s*.72;
+    const hHouse=new THREE.Mesh(new THREE.BoxGeometry(.14,.28,.56),grillM);hHouse.position.set(2.32,BT+.14,hw);g.add(hHouse);
+    const hlens=new THREE.Mesh(new THREE.BoxGeometry(.07,.18,.4),hlM);hlens.position.set(2.37,BT+.12,hw);g.add(hlens);
+    // DRL — upper horizontal stripe
+    const drl1=new THREE.Mesh(new THREE.BoxGeometry(.04,.052,.52),drlM);drl1.position.set(2.38,BT+.26,hw);g.add(drl1);
+    // DRL — diagonal drop
+    const drl2=new THREE.Mesh(new THREE.BoxGeometry(.04,.052,.24),drlM);drl2.position.set(2.38,BT+.21,hw-s*.13);g.add(drl2);
+    // DRL — vertical hook (Z bottom)
+    const drl3=new THREE.Mesh(new THREE.BoxGeometry(.04,.14,.052),drlM);drl3.position.set(2.38,BT+.15,hw-s*.25);g.add(drl3);
+    // Headlight point light
+    const hlPt=new THREE.PointLight(0xfff5e0,.9,9);hlPt.position.set(2.42,BT+.12,hw);g.add(hlPt);
+  });
+
+  // ── TAILLIGHTS (tall vertical with amber) ──
+  [-1,1].forEach(s=>{
+    const tw=s*.76;
+    const tlH=new THREE.Mesh(new THREE.BoxGeometry(.08,.48,.52),grillM);tlH.position.set(-2.44,BT+.28,tw);g.add(tlH);
+    const tll=new THREE.Mesh(new THREE.BoxGeometry(.07,.38,.42),tlM);tll.position.set(-2.46,BT+.28,tw);g.add(tll);
+    const tlA=new THREE.Mesh(new THREE.BoxGeometry(.06,.12,.2),tlAM);tlA.position.set(-2.46,BT+.08,tw);g.add(tlA);
+    const tlRev=new THREE.Mesh(new THREE.BoxGeometry(.06,.1,.16),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.8}));
+    tlRev.position.set(-2.46,BT-.04,tw);g.add(tlRev);
+  });
+  const tlStrip=new THREE.Mesh(new THREE.BoxGeometry(.05,.06,1.66),tlM);tlStrip.position.set(-2.46,BT+.08,0);g.add(tlStrip);
+
+  // ── REAR BUMPER & TOW HITCH ──
+  const rbMain=new THREE.Mesh(new THREE.BoxGeometry(.14,.42,2.08),blackPL);rbMain.position.set(-2.48,GC+.23,0);g.add(rbMain);
+  const rbStep=new THREE.Mesh(new THREE.BoxGeometry(.12,.08,1.52),silverM);rbStep.position.set(-2.49,GC+.08,0);g.add(rbStep);
+  const towR=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,.12),silverM);towR.position.set(-2.56,GC+.1,0);g.add(towR);
+  // Exhaust tip (exits rear-side on Hilux)
+  const exh=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,14),chromeM);exh.rotation.z=Math.PI/2;exh.position.set(-2.49,GC+.15,.68);g.add(exh);
+  const exhIn=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.18,12),darkM);exhIn.rotation.z=Math.PI/2;exhIn.position.set(-2.53,GC+.15,.68);g.add(exhIn);
+
+  // ── SIDE MIRRORS (large black housing — Hilux style) ──
+  [-1,1].forEach(s=>{
+    const mArm=new THREE.Mesh(new THREE.BoxGeometry(.22,.09,.12),blackPL);mArm.position.set(.48,BT+.5,s*1.04);g.add(mArm);
+    const mHouse=new THREE.Mesh(new THREE.BoxGeometry(.3,.24,.14),blackPL);mHouse.position.set(.44,BT+.57,s*1.19);g.add(mHouse);
+    const mGlass=new THREE.Mesh(new THREE.BoxGeometry(.26,.19,.025),winM);mGlass.position.set(.44,BT+.57,s*1.26);g.add(mGlass);
+    const mTS=new THREE.Mesh(new THREE.BoxGeometry(.08,.05,.04),new THREE.MeshStandardMaterial({color:0xff7700,emissive:0xff7700,emissiveIntensity:.4}));
+    mTS.position.set(.44,BT+.51,s*1.23);g.add(mTS);
+  });
+
+  // ── LICENSE PLATES ──
+  const lpM2=new THREE.MeshStandardMaterial({color:0xfafafa,roughness:.5});
+  const lpF=new THREE.Mesh(new THREE.BoxGeometry(.04,.2,.52),lpM2);lpF.position.set(2.45,GC+.4,0);g.add(lpF);
+  const lpR=new THREE.Mesh(new THREE.BoxGeometry(.04,.2,.52),lpM2);lpR.position.set(-2.49,GC+.38,0);g.add(lpR);
+
+
+  // ── INTERIOR (visible through tinted glass — adds realism) ──
+  const intM  = new THREE.MeshStandardMaterial({color:0x141416,roughness:.88});
+  const dashM = new THREE.MeshStandardMaterial({color:0x0d0d0f,roughness:.82});
+  const fabricM=new THREE.MeshStandardMaterial({color:0x1c1c20,roughness:.95});
+  // Dashboard
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(.78,.36,1.76),dashM);dash.position.set(.56,BT+.2,0);g.add(dash);
+  const dashTop=new THREE.Mesh(new THREE.BoxGeometry(.62,.06,1.78),new THREE.MeshStandardMaterial({color:0x181818,roughness:.7}));dashTop.position.set(.48,BT+.38,0);g.add(dashTop);
+  // Instrument cluster hood
+  const iCluster=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.42),dashM);iCluster.position.set(.56,BT+.38,-.24);g.add(iCluster);
+  // Center console
+  const cCon=new THREE.Mesh(new THREE.BoxGeometry(.56,.24,.3),dashM);cCon.position.set(.08,BT+.16,0);g.add(cCon);
+  const cConR=new THREE.Mesh(new THREE.BoxGeometry(.38,.06,.28),new THREE.MeshStandardMaterial({color:0x282828,roughness:.5,metalness:.3}));cConR.position.set(.08,BT+.28,0);g.add(cConR);
+  // Steering wheel
+  const swTorus=new THREE.Mesh(new THREE.TorusGeometry(.135,.018,8,22),new THREE.MeshStandardMaterial({color:0x1e1e1e,roughness:.5}));
+  swTorus.position.set(.42,BT+.46,-.36);swTorus.rotation.x=Math.PI/2-.52;g.add(swTorus);
+  const swHub=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.04,12),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.4}));
+  swHub.rotation.x=Math.PI/2;swHub.position.set(.42,BT+.46,-.36);g.add(swHub);
+  // Front seats
+  [-.44,.44].forEach(sz=>{
+    const sBase=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.44),fabricM);sBase.position.set(.06,BT+.14,sz);g.add(sBase);
+    const sBack=new THREE.Mesh(new THREE.BoxGeometry(.08,.5,.42),fabricM);sBack.position.set(-.2,BT+.39,sz);sBack.rotation.z=.12;g.add(sBack);
+    const sHead=new THREE.Mesh(new THREE.BoxGeometry(.07,.2,.3),fabricM);sHead.position.set(-.22,BT+.7,sz);g.add(sHead);
+  });
+  // Rear bench seat
+  const rbSeat=new THREE.Mesh(new THREE.BoxGeometry(.48,.12,1.62),fabricM);rbSeat.position.set(-.56,BT+.12,0);g.add(rbSeat);
+  const rbBack=new THREE.Mesh(new THREE.BoxGeometry(.07,.42,1.6),fabricM);rbBack.position.set(-.82,BT+.35,0);rbBack.rotation.z=.08;g.add(rbBack);
+  // Interior roof / headliner
+  const headliner=new THREE.Mesh(new THREE.BoxGeometry(1.42,.05,1.92),new THREE.MeshStandardMaterial({color:0x222224,roughness:.95}));headliner.position.set(-.2,CT-.04,0);g.add(headliner);
+  // Interior floor mat
+  const floorMat2=new THREE.Mesh(new THREE.BoxGeometry(1.42,.03,1.92),new THREE.MeshStandardMaterial({color:0x0c0c0e,roughness:1.0}));floorMat2.position.set(-.2,BT+.03,0);g.add(floorMat2);
+  // Seat belt anchors (subtle)
+  [-.45,.45].forEach(sz=>{
+    const sa=new THREE.Mesh(new THREE.BoxGeometry(.02,.22,.02),new THREE.MeshStandardMaterial({color:0x555555,metalness:.5}));sa.position.set(-.18,BT+.62,sz*.98);g.add(sa);
+  });
+
+  // ── BODY CHARACTER LINES (strong raised ridges — Hilux Revo signature) ──
+  [-1,1].forEach(s=>{
+    // Main character line (mid-body horizontal crease)
+    const cl=new THREE.Mesh(new THREE.BoxGeometry(4.52,.04,.04),paintS);cl.position.set(-.06,GC+BH*.66,s*.97);g.add(cl);
+    // Upper shoulder highlight
+    const sh2=new THREE.Mesh(new THREE.BoxGeometry(4.46,.025,.025),paintM);sh2.position.set(-.06,GC+BH*.8,s*.97);g.add(sh2);
+    // Lower body crease (above sill)
+    const lc=new THREE.Mesh(new THREE.BoxGeometry(4.38,.03,.035),paintS);lc.position.set(-.08,GC+BH*.22,s*.95);g.add(lc);
+    // Fender flare highlight edge  
+    const fe=new THREE.Mesh(new THREE.BoxGeometry(.02,BH*.34,.06),new THREE.MeshStandardMaterial({color:0x0e0e0e,roughness:.6}));fe.position.set(1.44,GC+BH*.44,s*1.02);g.add(fe);
+    const re=new THREE.Mesh(new THREE.BoxGeometry(.02,BH*.34,.06),new THREE.MeshStandardMaterial({color:0x0e0e0e,roughness:.6}));re.position.set(-1.52,GC+BH*.44,s*1.02);g.add(re);
+  });
+
+  // ── WHEELS ×4 — 18" 6-spoke dark gunmetal (Hilux Revo alloy) ──
+  // Front axle further forward, rear axle under bed — wider stance
+  const WP=[[1.44,.535,1.1],[1.44,.535,-1.1],[-1.52,.535,1.1],[-1.52,.535,-1.1]];
+  WP.forEach(([wx,wy,wz])=>{
+    const s=Math.sign(wz);
+    // TYRE (TorusGeometry — vertical ring in XY plane)
+    const tire=new THREE.Mesh(new THREE.TorusGeometry(.415,.125,20,52),tyreM);
+    tire.position.set(wx,wy,wz);g.add(tire);
+    // Sidewall fill
+    const sw=new THREE.Mesh(new THREE.CylinderGeometry(.292,.292,.26,32),tyreM);
+    sw.rotation.x=Math.PI/2;sw.position.set(wx,wy,wz);g.add(sw);
+    // Chunky tread lugs (off-road style)
+    for(let i=0;i<10;i++){
+      const a=(i/10)*Math.PI*2;
+      const trd=new THREE.Mesh(new THREE.BoxGeometry(.04,.018,.055),new THREE.MeshStandardMaterial({color:0x060606,roughness:.99}));
+      trd.position.set(wx+Math.sin(a)*.4,wy+Math.cos(a)*.4,wz);trd.rotation.z=a;g.add(trd);
+    }
+    // Rim outer face (dark gunmetal)
+    const dish=new THREE.Mesh(new THREE.CylinderGeometry(.292,.292,.04,32),rimM);
+    dish.rotation.x=Math.PI/2;dish.position.set(wx,wy,wz+s*.13);g.add(dish);
+    // Rim barrel
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.238,.238,.28,32),rimM);
+    barrel.rotation.x=Math.PI/2;barrel.position.set(wx,wy,wz);g.add(barrel);
+    // 6-spoke design (Hilux Revo TRD/SR5 style)
+    for(let i=0;i<6;i++){
+      const a=(i/6)*Math.PI*2;
+      const sp=new THREE.Mesh(new THREE.BoxGeometry(.062,.22,.05),rimM);
+      sp.position.set(wx+Math.sin(a)*.14,wy+Math.cos(a)*.14,wz+s*.1);g.add(sp);
+      const sto=new THREE.Mesh(new THREE.BoxGeometry(.04,.07,.04),rimM);
+      sto.position.set(wx+Math.sin(a)*.27,wy+Math.cos(a)*.27,wz+s*.1);g.add(sto);
+    }
+    // Center cap (dark Toyota)
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.055,20),new THREE.MeshStandardMaterial({color:0x1a1a1a,metalness:.5,roughness:.5}));
+    cap.rotation.x=Math.PI/2;cap.position.set(wx,wy,wz+s*.15);g.add(cap);
+    const capR=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.06,20),chromeM);
+    capR.rotation.x=Math.PI/2;capR.position.set(wx,wy,wz+s*.18);g.add(capR);
+    // Brake disc
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.042,28),new THREE.MeshStandardMaterial({color:0x4a4a4a,metalness:.88,roughness:.4}));
+    disc.rotation.x=Math.PI/2;disc.position.set(wx,wy,wz+s*.07);g.add(disc);
+    // Red caliper
+    const cal=new THREE.Mesh(new THREE.BoxGeometry(.11,.14,.075),new THREE.MeshStandardMaterial({color:0xcc1111,metalness:.45,roughness:.55}));
+    cal.position.set(wx,wy-.22,wz+s*.06);g.add(cal);
+    // Wheel arch liner (inner plastic)
+    const arch=new THREE.Mesh(new THREE.CylinderGeometry(.475,.475,.16,32),blackPL);
+    arch.rotation.x=Math.PI/2;arch.position.set(wx,wy,wz);g.add(arch);
+  });
+
+  // ── ANTENNA ──
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.26,8),darkM);ant.position.set(-.38,CT+.022,0);g.add(ant);
+  const antB=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.05),darkM);antB.position.set(-.38,CT-.01,0);g.add(antB);
+
+  // ── WIPER BLADE ──
+  const wp2=new THREE.Mesh(new THREE.BoxGeometry(.02,.44,.02),darkM);wp2.position.set(.46,BT+.04,.46);wp2.rotation.z=.3;g.add(wp2);
+
+  g.castShadow=true;
+  return g;
+}
+
+function addPt(x,y,z,col){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.07,5,5),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9}));
+  m.position.set(x,y,z);scene.add(m);
+  ptCloud.push({m,life:1,vy:.015+Math.random()*.01});
+}
+
+function addScanBeam(){
+  // Horizontal laser plane sweeping through car
+  const geo=new THREE.PlaneGeometry(.05,8);
+  const mat=new THREE.MeshBasicMaterial({color:0x00ffaa,transparent:true,opacity:.65,side:THREE.DoubleSide});
+  const beam=new THREE.Mesh(geo,mat);
+  beam.rotation.y=Math.PI/2;
+  beam.position.set(carX,0,0);
+  scene.add(beam);scanBeams.push({m:beam,sy:0,dir:1,life:1});
+}
+
+function animate(){
+  animId=requestAnimationFrame(animate);
+  const CAM_AUTO=!isDrag;
+  if(CAM_AUTO&&carPhase!==1){camTh+=.003;updateCam();}
+
+  // ── Car phases ──
+  if(carPhase===0){
+    carX+=.12;carGroup.position.x=carX;
+    if(carX>=-5.5){carPhase=1;scanTick=0;
+      addScanBeam();addScanBeam();
+      hlZone('zentry','var(--blue)');
+      document.getElementById('hplate').textContent=PLATES[Math.floor(Math.random()*PLATES.length)];
+      document.getElementById('cplate').textContent=document.getElementById('hplate').textContent;
+    }
+  } else if(carPhase===1){
+    scanTick++;
+    document.getElementById('htime').textContent=`${Math.floor(scanTick/60)}:${String(scanTick%60).padStart(2,'0')}`;
+    document.getElementById('ctime').textContent=`${Math.floor(scanTick/60)}:${String(scanTick%60).padStart(2,'0')}`;
+    // Update zone badges based on time
+    if(scanTick>20) hlZone('zlidar','var(--blue)');
+    if(scanTick>60) hlZone('zai','var(--orange)');
+    if(scanTick>90) hlZone('zunder','var(--green)');
+    // Scan beams sweep
+    scanBeams.forEach((b,i)=>{
+      b.sy+=(i===0?.06:-.06)*b.dir;
+      if(b.sy>2.6||b.sy<.05) b.dir*=-1;
+      b.m.position.set(carX+(i-.5)*1.8,b.sy,0);
+      b.m.material.opacity=.5+Math.sin(scanTick*.1)*.15;
+    });
+    // LiDAR point cloud — Hilux Revo double cab surfaces
+    if(scanTick%2===0&&scanTick<190){
+      // Cab roof (only over double-cab portion, not bed)
+      addPt(carX+(Math.random()-.5)*1.42,1.78+(Math.random()*.06),(Math.random()-.5)*1.92,0x00ffcc);
+      // Long hood (flat top, wide)
+      addPt(carX+0.9+(Math.random()*1.05),0.97+(Math.random()*.05),(Math.random()-.5)*1.98,0x00ffcc);
+      // Windscreen (angled)
+      addPt(carX+.52+(Math.random()*.06),1.2+(Math.random()*.5),(Math.random()-.5)*1.8,0x4fc3f7);
+      // Side L — full body length including bed
+      addPt(carX+(Math.random()-.5)*2.35,.32+(Math.random()*1.3),1.12+(Math.random()*.06),0x00ffcc);
+      // Side R
+      addPt(carX+(Math.random()-.5)*2.35,.32+(Math.random()*1.3),-1.12-(Math.random()*.06),0x00ffcc);
+      // Pickup bed floor (open top → LiDAR sees inside)
+      if(scanTick%3===0) addPt(carX-1.2-(Math.random()*.8),0.98+(Math.random()*.04),(Math.random()-.5)*1.88,0x00ffcc);
+      // Under-vehicle (yellow — key biosecurity zone)
+      if(scanTick%6===0) addPt(carX+(Math.random()-.5)*4.7,.06+(Math.random()*.04),(Math.random()-.5)*1.88,0xffd700);
+      // Tailgate / rear face
+      if(scanTick>60) addPt(carX-2.2+(Math.random()*.08),.42+(Math.random()*.56),(Math.random()-.5)*1.88,0x4fc3f7);
+    }
+    if(scanTick>200){
+      const r=Math.random()*100;
+      carResult=r<contamRate?'ALERT':r<contamRate*5?'WARN':'CLEAN';
+      finishScan(carResult);carPhase=2;
+      scanBeams.forEach(b=>{scene.remove(b.m);});scanBeams=[];
+    }
+  } else if(carPhase===2){
+    carX+=.1;carGroup.position.x=carX;
+    if(carX>22){
+      // Reset
+      carX=-22;carPhase=0;carResult='SCANNING';
+      resetZones();exitGreenL.visible=false;exitRedL.visible=false;
+      document.getElementById('tstat').className='tstat scanning';
+      document.getElementById('tstat').textContent='🔄 กำลังสแกน...';
+      document.getElementById('cres').textContent='—';document.getElementById('ctime').textContent='0:00';
+    }
+  }
+  // Particles
+  ptCloud.forEach(p=>{p.life-=.02;p.m.material.opacity=p.life*.9;p.m.position.y+=p.vy;});
+  ptCloud=ptCloud.filter(p=>{if(p.life<=0)scene.remove(p.m);return p.life>0;});
+
+  _g2DTick++;
+    updateProcFlow(scanTick, carPhase);
+    renderer.render(scene,camera);
+}
+
+function finishScan(result){
+  const plate=document.getElementById('cplate').textContent;
+  const weed=result!=='CLEAN'?WEEDS[Math.floor(Math.random()*WEEDS.length)]:null;
+  const stat=document.getElementById('tstat');
+
+  if(result==='CLEAN'){
+    stat.className='tstat clean';stat.textContent='✅ ผ่านการตรวจ — ไม่พบวัชพืช';
+    cleanCnt++;exitGreenL.visible=true;
+    // Green particles
+    for(let i=0;i<15;i++) addPt(carX+(Math.random()-.5)*4,Math.random()*2.5,(Math.random()-.5)*2,0x00ff88);
+  } else if(result==='WARN'){
+    stat.className='tstat warn';stat.textContent=`⚠ เฝ้าระวัง — พบสัญญาณ ${weed}`;
+    warnCnt++;exitRedL.visible=true;
+    for(let i=0;i<18;i++) addPt(carX+(Math.random()-.5)*4,Math.random()*2.5,(Math.random()-.5)*2,0xffd32a);
+    toast('⚠ เฝ้าระวัง',`${plate} — พบสัญญาณ ${weed}`,'tw');
+  } else {
+    stat.className='tstat alert';stat.textContent=`🚨 พบวัชพืชปนเปื้อน! ${weed}`;
+    alertCnt++;exitRedL.visible=true;
+    for(let i=0;i<25;i++) addPt(carX+(Math.random()-.5)*4,Math.random()*2.5,(Math.random()-.5)*2,0xff4757);
+    toast('🚨 ALERT พบวัชพืช!',`${plate} — ${weed} ต้องเข้า Secondary Check`,'ta');
+  }
+
+  hlZone('zexit',result==='CLEAN'?'var(--green)':'var(--red)');
+  totalInsp++;
+  document.getElementById('tba').textContent=alertCnt;
+  ['hv1','hv2','hv3'].forEach((id,i)=>document.getElementById(id).textContent=[totalInsp,cleanCnt,alertCnt][i]);
+  document.getElementById('hv4').textContent=(cleanCnt/(totalInsp||1)*100).toFixed(1)+'%';
+  ['scclean','scwarn','scalert'].forEach((id,i)=>document.getElementById(id).textContent=[cleanCnt,warnCnt,alertCnt][i]);
+  document.getElementById('cres').textContent=result;
+  document.getElementById('cres').style.color=result==='CLEAN'?'var(--green)':result==='WARN'?'var(--yellow)':'var(--red)';
+  // Update new scan dashboard result badge
+  const _r2=result==='CLEAN'?'PASS':result==='WARN'?'WARN':'ALERT';
+  updateResultBadge(_r2, plate, scanTick);
+
+  // AI bars
+  const s=[Math.random()*4,Math.random()*3,Math.random()*2,Math.random()*3,Math.random()*12];
+  if(result!=='CLEAN'){const idx=WEEDS.indexOf(weed);if(idx>=0)s[idx]=result==='ALERT'?55+Math.random()*40:22+Math.random()*28;}
+  renderAIBars(s);
+
+  // Log
+  const t=new Date().toLocaleTimeString('th-TH');
+  dlog.unshift({plate,result,weed,t});if(dlog.length>60)dlog.pop();
+  document.getElementById('dlog').innerHTML=dlog.map(d=>`<div class="drow"><span class="badge ${d.result==='CLEAN'?'bg':d.result==='WARN'?'by':'br'}">${d.result}</span><span style="font-weight:700;color:var(--orange)">${d.plate}</span><span style="color:var(--muted);flex:1">${d.weed||'สะอาด'}</span><span style="color:var(--muted);font-size:9.5px">${d.t}</span></div>`).join('');
+  liveFeed.unshift({result,plate,weed,t});if(liveFeed.length>20)liveFeed.pop();
+  document.getElementById('lf').innerHTML=liveFeed.map(f=>`<div style="display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:6px;background:rgba(255,255,255,.02);font-size:10.5px;border:1px solid rgba(255,255,255,.02)"><span class="badge ${f.result==='CLEAN'?'bg':f.result==='WARN'?'by':'br'}">${f.result}</span><span style="font-weight:600">${f.plate}</span><span style="color:var(--muted);flex:1">${f.weed||'ผ่านสะอาด'}</span><span style="color:var(--muted)">${f.t}</span></div>`).join('');
+}
+
+function hlZone(id,c){const e=document.getElementById(id);if(e){e.style.color=c;e.style.borderColor=c;e.style.background=c+'18';}}
+function resetZones(){['zentry','zlidar','zai','zunder','zexit'].forEach(id=>hlZone(id,'rgba(255,255,255,.1)'));document.getElementById('htime').textContent='0:00';updateResultBadge(null,null,0);}
+
+function renderAIBars(s){
+  const lbs=['ธูปฤาษี','อ้อยป่า','หญ้าคา','หญ้าขจรจบ','เศษใบ/ดิน'];
+  document.getElementById('abars').innerHTML=lbs.map((l,i)=>`<div class="abar-row"><div class="abar-lbl">${l}</div><div class="abar-track"><div class="abar-fill" style="width:${Math.min(s[i],100)}%;background:${WCOLS[i]||'#4fc3f7'};opacity:.85"></div></div><div class="abar-val" style="color:${s[i]>40?'var(--red)':s[i]>15?'var(--yellow)':'var(--green)'}">${s[i].toFixed(1)}%</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LEAFLET — GOOGLE MAPS TILES (BRIGHT)
+// ═══════════════════════════════════════════════════════════════
+const PORT=[13.0893,100.8849];
+let roadLayer,satLayer;
+
+const WDATA={
+  typha:[{ll:[13.0921,100.8812],risk:.9,name:'หนองน้ำ ต.ทุ่งสุขลา (เหนือ)',date:'25 มิ.ย.'},{ll:[13.0871,100.8921],risk:.8,name:'ริมคลองระบาย ท่าเรือ A5',date:'24 มิ.ย.'},{ll:[13.0951,100.8773],risk:.6,name:'พื้นที่รกร้าง ต.บางละมุง',date:'22 มิ.ย.'}],
+  saccharum:[{ll:[13.0842,100.8811],risk:.7,name:'ไหล่ทาง ทล.3 กม.112',date:'24 มิ.ย.'},{ll:[13.0912,100.8868],risk:.5,name:'แนวรั้วท่าเรือ ด้านเหนือ',date:'23 มิ.ย.'},{ll:[13.0801,100.8795],risk:.4,name:'มอเตอร์เวย์ช่วงเข้าท่า',date:'21 มิ.ย.'}],
+  imperata:[{ll:[13.0883,100.8771],risk:.8,name:'ที่ว่างเปล่า ต.สุรศักดิ์',date:'25 มิ.ย.'},{ll:[13.0855,100.8901],risk:.6,name:'ริมทะเล ด้านตะวันออก',date:'22 มิ.ย.'}],
+  pennisetum:[{ll:[13.0831,100.8840],risk:.5,name:'ลานจอด Stage Area ใต้',date:'23 มิ.ย.'},{ll:[13.0901,100.8832],risk:.3,name:'บริเวณทางเข้าหลัก',date:'20 มิ.ย.'},{ll:[13.0861,100.8858],risk:.4,name:'พื้นที่สาธิต (จัดการแล้ว)',date:'19 มิ.ย.'}],
+};
+
+function buildHeat(f){
+  const pts=[];
+  const keys=f==='all'?WKEYS:[f];
+  keys.forEach(k=>(WDATA[k]||[]).forEach(p=>{for(let i=0;i<14;i++) pts.push([p.ll[0]+(Math.random()-.5)*.004,p.ll[1]+(Math.random()-.5)*.004,p.risk*(0.5+Math.random()*.5)]);}) );
+  return pts;
+}
+
+function initMap(){
+  map=L.map('map',{zoomControl:true}).setView(PORT,14);
+
+  // Google Maps Road (bright, colorful)
+  roadLayer=L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{attribution:'© Google Maps',maxZoom:20,subdomains:'1234'});
+  // Google Maps Satellite Hybrid
+  satLayer=L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{attribution:'© Google Maps',maxZoom:20,subdomains:'1234'});
+
+  roadLayer.addTo(map);
+
+  // Zone polygons
+  L.polygon([[13.0875,100.8800],[13.0875,100.8890],[13.0910,100.8890],[13.0910,100.8800]],
+    {color:'#00c850',fillColor:'#00ff88',fillOpacity:.12,weight:2.5,dashArray:'6,4'})
+    .bindPopup('<b style="color:#00c850;font-size:13px">🟢 Core Zone</b><br>ลาน Stage Area + ท่าเทียบเรือ<br>~900 ไร่ | ความเสี่ยง: ต่ำ').addTo(map);
+
+  L.polygon([[13.0820,100.8760],[13.0820,100.8940],[13.0960,100.8940],[13.0960,100.8760]],
+    {color:'#f59e0b',fillColor:'#fbbf24',fillOpacity:.07,weight:2,dashArray:'5,5'})
+    .bindPopup('<b style="color:#f59e0b;font-size:13px">🟡 Buffer Zone</b><br>ไหล่ทาง + ริมรั้ว<br>~1,800 ไร่ | ความเสี่ยง: ปานกลาง').addTo(map);
+
+  L.polygon([[13.0750,100.8690],[13.0750,100.9010],[13.1010,100.9010],[13.1010,100.8690]],
+    {color:'#ef4444',fillColor:'#f87171',fillOpacity:.04,weight:1.5,dashArray:'4,6'})
+    .bindPopup('<b style="color:#ef4444;font-size:13px">🔴 Surveillance Zone</b><br>พื้นที่รอบนอก 2-3 กม.<br>~4,200 ไร่ | ความเสี่ยง: สูง').addTo(map);
+
+  // Port marker
+  L.marker(PORT,{icon:L.divIcon({className:'',html:`<div style="background:#1565c0;color:#fff;font-weight:900;font-size:12px;padding:6px 14px;border-radius:20px;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.35);border:2px solid #fff">⚓ ท่าเรือแหลมฉบัง</div>`,iconAnchor:[75,16]})}).addTo(map);
+
+  // Inspection point marker
+  L.marker([13.0893,100.882],{icon:L.divIcon({className:'',html:`<div style="background:#ff6b35;color:#fff;font-weight:900;font-size:11px;padding:5px 12px;border-radius:16px;white-space:nowrap;box-shadow:0 4px 16px rgba(255,107,53,.5);border:2px solid #fff">🚗 จุดตรวจรถ</div>`,iconAnchor:[52,16]})}).addTo(map);
+
+  // Weed markers
+  Object.entries(WDATA).forEach(([key,pts])=>{
+    pts.forEach(p=>{
+      const col=WCOLS[WKEYS.indexOf(key)];
+      const wname=WEEDS[WKEYS.indexOf(key)];
+      L.marker(p.ll,{icon:L.divIcon({className:'',html:`<div style="width:16px;height:16px;border-radius:50%;background:${col};border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4)"></div>`,iconAnchor:[8,8]})})
+        .bindPopup(`<div style="min-width:180px"><b style="color:${col};font-size:13px">${wname}</b><br><span style="color:#555">${p.name}</span><br><span style="color:#888;font-size:11px">${p.date}</span><br><b>ความเสี่ยง: ${(p.risk*100).toFixed(0)}%</b></div>`)
+        .addTo(map);
+    });
+  });
+
+  // Heatmap
+  heatL=L.heatLayer(buildHeat('all'),{radius:38,blur:28,maxZoom:18,gradient:{0.2:'#2196f3',0.45:'#4caf50',0.7:'#ff9800',1.0:'#f44336'}}).addTo(map);
+
+  // Drone animation
+  const drone=L.marker(PORT,{icon:L.divIcon({className:'',html:'<div style="font-size:24px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))">🚁</div>',iconAnchor:[12,12]})}).addTo(map);
+  let da=0;
+  setInterval(()=>{da+=.022;drone.setLatLng([PORT[0]+.006*Math.sin(da)*.85,PORT[1]+.009*Math.cos(da*.75)]);},200);
+
+  renderWPts('all');
+}
+
+function sf(f,el){
+  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+  if(map&&heatL){map.removeLayer(heatL);heatL=L.heatLayer(buildHeat(f),{radius:38,blur:28,maxZoom:18,gradient:{0.2:'#2196f3',0.45:'#4caf50',0.7:'#ff9800',1.0:'#f44336'}}).addTo(map);}
+  renderWPts(f);
+}
+function toggleMapStyle(){
+  mapSat=!mapSat;
+  if(mapSat){map.removeLayer(roadLayer);satLayer.addTo(map);document.getElementById('msbtn').textContent='🗺️ แผนที่';}
+  else{map.removeLayer(satLayer);roadLayer.addTo(map);document.getElementById('msbtn').textContent='🛰️ ดาวเทียม';}
+}
+function renderWPts(f){
+  const pts=f==='all'?Object.values(WDATA).flat():WDATA[f]||[];
+  document.getElementById('wpts').innerHTML=pts.map(p=>{
+    const ci=Object.keys(WDATA).findIndex(k=>WDATA[k].includes(p));
+    const c=WCOLS[ci>-1?ci:0];
+    return `<div style="display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.04);font-size:10.5px"><div style="width:7px;height:7px;border-radius:50%;background:${p.risk>.6?'var(--red)':p.risk>.4?'var(--yellow)':'var(--green)'};flex-shrink:0"></div><div style="flex:1"><div style="font-weight:600">${p.name}</div><div style="color:var(--muted)">${p.date}</div></div><div style="font-weight:700;color:${p.risk>.6?'var(--red)':p.risk>.4?'var(--yellow)':'var(--green)'}">${(p.risk*100).toFixed(0)}%</div></div>`;
+  }).join('');
+}
+function ldrone(){
+  toast('🚁 UAV Survey','โดรน VTOL + Multi-rotor x3 ขึ้นบิน','ti');
+  setTimeout(()=>toast('📡 LiDAR Active','สแกน Surveillance Zone','ti'),2000);
+  setTimeout(()=>toast('🤖 AI Processing','จำแนกชนิดวัชพืช Deep Learning','ti'),4500);
+  setTimeout(()=>toast('⚠ พบจุดใหม่','พบวัชพืชปนเปื้อน 2 จุด — ดูแผนที่','tw'),7000);
+}
+
+// ─── DIGITAL TWIN ───
+let chThru=null,twSimOn=true;
+function initThruChart(){
+  chThru=new Chart(document.getElementById('ch-thru'),{type:'line',data:{labels:Array(20).fill(''),datasets:[{label:'จริง',data:Array(20).fill(0).map((_,i)=>240+Math.sin(i/3)*15),borderColor:'var(--orange)',fill:true,backgroundColor:'rgba(255,107,53,.08)',tension:.4,pointRadius:0},{label:'เป้า',data:Array(20).fill(300),borderColor:'rgba(255,255,255,.15)',borderDash:[4,4],pointRadius:0,fill:false}]},options:{animation:{duration:0},plugins:{legend:{labels:{color:'#5a7fa0',boxWidth:8}}},scales:{x:{display:false},y:{grid:{color:'rgba(255,255,255,.025)'},ticks:{color:'#5a7fa0'}}}}});
+}
+function startTwin(){if(twinAnim)cancelAnimationFrame(twinAnim);twParts=[];drawTwin();}
+function drawTwin(){
+  const cv=document.getElementById('tcv');
+  if(!cv||!document.getElementById('tab-twin').classList.contains('active'))return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#050d1a';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.02)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const zones=[{x:8,y:H/2-26,w:72,h:52,c:'#1a6b35',l:'ENTRY'},{x:96,y:H/2-42,w:126,h:84,c:'#1f3964',l:'INSPECTION'},{x:238,y:H/2-30,w:90,h:60,c:'#5a4000',l:'SECONDARY'},{x:344,y:H/2-48,w:155,h:96,c:'#0d2744',l:'EXPORT YARD'},{x:515,y:H/2-26,w:78,h:52,c:'#1a6b35',l:'LOADING'}];
+  zones.forEach(z=>{
+    const g=ctx.createLinearGradient(z.x,z.y,z.x+z.w,z.y+z.h);g.addColorStop(0,z.c+'cc');g.addColorStop(1,z.c+'44');
+    ctx.fillStyle=g;ctx.strokeStyle=z.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(z.x,z.y,z.w,z.h,5);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 9.5px Arial';ctx.fillText(z.l,z.x+5,z.y+15);
+  });
+  [[84,H/2],[226,H/2],[332,H/2],[508,H/2]].forEach(([ax,ay])=>{ctx.fillStyle='rgba(255,107,53,.7)';ctx.beginPath();ctx.moveTo(ax,ay-6);ctx.lineTo(ax+12,ay);ctx.lineTo(ax,ay+6);ctx.fill();});
+  twinF++;if(twinF%Math.max(2,Math.round(50/simRate*10))===0&&twSimOn){twParts.push({x:8,y:H/2+(Math.random()-.5)*18,vx:1.1+Math.random()*.3,color:Math.random()*100<contamRate?'#ff4757':'#00ff88',r:3.5,a:1});}
+  twParts=twParts.filter(p=>p.a>0&&p.x<W+15);
+  twParts.forEach(p=>{
+    if(twSimOn){if(p.x>96&&p.x<220)p.vx=.28;else if(p.x>220)p.vx=1.05;p.x+=p.vx;}
+    ctx.globalAlpha=p.a;const g2=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*1.6);g2.addColorStop(0,p.color);g2.addColorStop(1,p.color+'00');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(p.x,p.y,p.r*1.6,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;if(p.x>W-12)p.a-=.07;
+  });
+  const tp=Math.round(simRate*.95*24+Math.sin(Date.now()/5000)*7);
+  const ut=Math.min(98,Math.round(simRate/120*100+5));
+  document.getElementById('tw1').textContent=tp;document.getElementById('tw2').textContent=ut+'%';
+  document.getElementById('tw3').textContent=(simTime*(1+simRate/100)).toFixed(1);
+  document.getElementById('tw4').textContent=Math.round(tp*contamRate/100);
+  if(chThru&&twinF%22===0){chThru.data.datasets[0].data.shift();chThru.data.datasets[0].data.push(tp);chThru.update('none');}
+  twinAnim=requestAnimationFrame(drawTwin);
+}
+function sr(id,v,div){const val=v/div;document.getElementById(id).textContent=val.toFixed(div===1?0:1);if(id==='rv')simRate=+v;else simTime=val;}
+function sr2(v){contamRate=v/10;document.getElementById('cv').textContent=contamRate.toFixed(1)+'%';}
+function toggleSim(){twSimOn=!twSimOn;document.getElementById('tsimbtn').textContent=twSimOn?'⏸ หยุด':'▶ เริ่ม';}
+function resetSim(){twSimOn=true;simRate=45;simTime=4.2;contamRate=0.8;twParts=[];document.getElementById('tsimbtn').textContent='⏸ หยุด';}
+
+// ─── REPORTS ───
+let rptDone=false;
+function initReports(){
+  if(rptDone)return;rptDone=true;
+  new Chart(document.getElementById('ch-tr'),{type:'line',data:{labels:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.'],datasets:WEEDS.map((w,i)=>({label:w,data:[18,14,12,10,8,7,5,4].map(v=>Math.round(v*(4-i)*.3)),borderColor:WCOLS[i],fill:false,tension:.4,pointRadius:2}))},options:{plugins:{legend:{labels:{color:'#5a7fa0',boxWidth:8}}},scales:{x:{grid:{color:'rgba(255,255,255,.025)'},ticks:{color:'#5a7fa0'}},y:{grid:{color:'rgba(255,255,255,.025)'},ticks:{color:'#5a7fa0'}}}}});
+  new Chart(document.getElementById('ch-cmp'),{type:'bar',data:{labels:['ปนเปื้อน%','เวลา(นาที)','ต้นทุน(แสน)','ตรวจสุ่ม%'],datasets:[{label:'ก่อน',data:[3.2,12.5,24,100],backgroundColor:'rgba(255,71,87,.6)',borderRadius:4},{label:'หลัง',data:[0.1,4.2,0.8,4],backgroundColor:'rgba(0,255,136,.5)',borderRadius:4}]},options:{plugins:{legend:{labels:{color:'#5a7fa0',boxWidth:8}}},scales:{x:{grid:{display:false},ticks:{color:'#5a7fa0'}},y:{grid:{color:'rgba(255,255,255,.025)'},ticks:{color:'#5a7fa0'}}}}});
+  new Chart(document.getElementById('ch-dr'),{type:'bar',data:{labels:['W1','W2','W3','W4','W5','W6','W7','W8'],datasets:[{label:'ร้อยไร่',data:[12,18,25,31,38,45,51,57],backgroundColor:'rgba(79,195,247,.5)',borderRadius:4,yAxisID:'y'},{label:'ชม.บิน',type:'line',data:[8,12,18,22,26,30,34,38],borderColor:'var(--orange)',fill:false,tension:.4,pointRadius:2,yAxisID:'y1'}]},options:{plugins:{legend:{labels:{color:'#5a7fa0',boxWidth:8}}},scales:{x:{grid:{display:false},ticks:{color:'#5a7fa0'}},y:{grid:{color:'rgba(255,255,255,.025)'},ticks:{color:'#5a7fa0'}},y1:{position:'right',grid:{display:false},ticks:{color:'#5a7fa0'}}}}});
+}
+
+// ─── STARTUP ───
+setTimeout(()=>toast('🛡️ ระบบพร้อมทำงาน','Smart Biosecurity Platform v3 Online','ti'),600);
+setTimeout(()=>toast('🚁 UAV Online','โดรน VTOL #1 กำลังสำรวจ Surveillance Zone','ti'),2800);
+let kc=0;const kiv=setInterval(()=>{kc+=30;document.getElementById('kd1').textContent=kc.toLocaleString();if(kc>=1247){document.getElementById('kd1').textContent='1,247';clearInterval(kiv);}},35);
+
+/* ════ 2D SCAN DRAWING ENGINE ════ */
+
+/* ════ 2D SCAN DRAWING ENGINE ════ */
+let _g2DTick=0;
+
+function mulberry32(a){
+  return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+}
+
+function dGrid(ctx,W,H,c,s){
+  ctx.strokeStyle=c||'rgba(79,195,247,.07)';ctx.lineWidth=.5;
+  for(let x=0;x<W;x+=s||20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=0;y<H;y+=s||20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+}
+
+function dScanLine(ctx,W,H,tick,alpha){
+  const y=(tick*2.8)%H;
+  const g=ctx.createLinearGradient(0,y-18,0,y+18);
+  g.addColorStop(0,'rgba(0,255,204,0)');
+  g.addColorStop(.5,'rgba(0,255,204,'+(alpha||.55)+')');
+  g.addColorStop(1,'rgba(0,255,204,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,y-18,W,36);
+}
+
+function drawCamView(canvas,tick){
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  // Background — dark tunnel
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#010508');bg.addColorStop(1,'#020c14');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // Tunnel perspective walls
+  const cx=W/2,cy=H*.38;
+  ctx.strokeStyle='rgba(79,195,247,.15)';ctx.lineWidth=1;
+  for(let i=0;i<5;i++){
+    const f=i/4;const sw=W*.08+f*W*.42,sh=H*.06+f*H*.38;
+    ctx.strokeRect(cx-sw,cy-sh,sw*2,sh*2);
+  }
+  // Ceiling LED strips
+  for(let i=0;i<8;i++){
+    const x=W*.07+i*(W*.86/7),bright=.4+.3*Math.sin(tick*.1+i);
+    const lg=ctx.createLinearGradient(x,0,x,H*.25);
+    lg.addColorStop(0,'rgba(79,195,247,'+(bright)+')');
+    lg.addColorStop(1,'rgba(79,195,247,0)');
+    ctx.fillStyle=lg;ctx.fillRect(x-1,0,2,H*.25);
+    ctx.beginPath();ctx.arc(x,3,3,0,Math.PI*2);
+    ctx.fillStyle='rgba(180,240,255,'+bright+')';ctx.fill();
+  }
+  // Floor glow
+  const fg=ctx.createLinearGradient(0,H*.7,0,H);
+  fg.addColorStop(0,'rgba(0,255,204,0)');fg.addColorStop(1,'rgba(0,255,204,.04)');
+  ctx.fillStyle=fg;ctx.fillRect(0,H*.7,W,H*.3);
+  // Floor lane lines
+  ctx.strokeStyle='rgba(0,255,204,.25)';ctx.lineWidth=1.5;ctx.setLineDash([8,12]);
+  ctx.beginPath();ctx.moveTo(cx-18,H);ctx.lineTo(cx-6,H*.68);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+18,H);ctx.lineTo(cx+6,H*.68);ctx.stroke();
+  ctx.setLineDash([]);
+  // Hazard stripes on walls
+  for(let s=0;s<2;s++){
+    const xw=s===0?0:W-14;
+    for(let i=0;i<8;i++){
+      ctx.fillStyle=i%2===0?'rgba(255,200,0,.18)':'rgba(0,0,0,.0)';
+      ctx.fillRect(xw,i*H/8,14,H/8);
+    }
+    ctx.strokeStyle='rgba(255,200,0,.22)';ctx.lineWidth=1;
+    ctx.strokeRect(xw,0,14,H);
+  }
+  // Car rear silhouette entering tunnel
+  const carProgress=Math.min(1,(tick%180)/120);
+  const carW=W*.56,carH=H*.32;
+  const carX=cx-carW/2,carY=H*.58-carH*carProgress*.5;
+  const alpha=Math.min(1,carProgress*3);
+  if(alpha>0){
+    // Body
+    ctx.fillStyle='rgba(230,240,255,'+alpha*.9+')';
+    ctx.fillRect(carX,carY,carW,carH*.58);
+    // Roof
+    ctx.fillRect(carX+carW*.12,carY-carH*.3,carW*.76,carH*.3);
+    // Rear window
+    ctx.fillStyle='rgba(100,160,200,'+alpha*.6+')';
+    ctx.fillRect(carX+carW*.16,carY-carH*.26,carW*.68,carH*.2);
+    // Taillights
+    ctx.fillStyle='rgba(255,40,40,'+alpha*.9+')';
+    ctx.fillRect(carX+carW*.02,carY+carH*.1,carW*.14,carH*.2);
+    ctx.fillRect(carX+carW*.84,carY+carH*.1,carW*.14,carH*.2);
+    // Plate
+    ctx.fillStyle='rgba(255,255,255,'+alpha*.8+')';
+    ctx.fillRect(cx-carW*.12,carY+carH*.36,carW*.24,carH*.14);
+  }
+  // Scan beam overlay
+  if(tick%120>20&&tick%120<100){
+    const scanY=H*.15+(tick%80)*(H*.7/80);
+    const sg=ctx.createLinearGradient(0,scanY-12,0,scanY+12);
+    sg.addColorStop(0,'rgba(0,255,204,0)');
+    sg.addColorStop(.5,'rgba(0,255,204,.45)');
+    sg.addColorStop(1,'rgba(0,255,204,0)');
+    ctx.fillStyle=sg;ctx.fillRect(0,scanY-12,W,24);
+  }
+  // REC indicator
+  if(tick%60<40){
+    ctx.fillStyle='rgba(255,50,50,.88)';ctx.beginPath();ctx.arc(12,12,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='bold 9px monospace';ctx.fillText('REC',20,16);
+  }
+}
+
+function drawTopView(canvas,tick){
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#030c18');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  dGrid(ctx,W,H);
+  const cx=W/2,cy=H/2;
+  // Hilux top-down: cab rectangle + bed rectangle
+  const bw=W*.72,bh=H*.6;
+  const cabW=bw*.45,cabH=bh;
+  const bedW=bw*.55,bedH=bh*.78;
+  ctx.strokeStyle='rgba(79,195,247,.5)';ctx.lineWidth=1.2;
+  // Body outline
+  ctx.strokeRect(cx-bw/2,cy-bh/2,cabW,cabH);
+  // Bed (no roof — open)
+  ctx.strokeStyle='rgba(79,195,247,.28)';
+  ctx.strokeRect(cx-bw/2+cabW,cy-bedH/2,bedW,bedH);
+  // Windscreen line
+  ctx.strokeStyle='rgba(100,180,220,.4)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(cx-bw/2+cabW*.1,cy-cabH/2+5);ctx.lineTo(cx-bw/2+cabW*.9,cy-cabH/2+5);ctx.stroke();
+  // Wheels (4)
+  const wpos=[[cx-bw/2-5,cy-bh/2+6],[cx-bw/2-5,cy+bh/2-6],[cx-bw/2+bw*.68,cy-bh/2+6],[cx-bw/2+bw*.68,cy+bh/2-6]];
+  ctx.fillStyle='rgba(150,150,150,.4)';
+  wpos.forEach(([wx,wy])=>ctx.fillRect(wx,wy-4,9,8));
+  // Scan dots
+  const rng=mulberry32(tick>>2);
+  const dotN=Math.min(48,Math.floor(tick/2));
+  for(let i=0;i<dotN;i++){
+    const r=rng(),r2=rng();
+    let dx=cx-bw/2+r*bw,dy=cy-bh/2+r2*bh;
+    // Color by zone
+    const isUnder=false;
+    const col=i%6===0?'rgba(255,215,0,.75)':'rgba(0,255,204,.7)';
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(dx,dy,1.4,0,Math.PI*2);ctx.fill();
+  }
+  // Label
+  ctx.fillStyle='rgba(79,195,247,.5)';ctx.font='bold 8px monospace';ctx.textAlign='center';
+  ctx.fillText('TOP VIEW',cx,H-5);
+}
+
+function drawBotView(canvas,tick){
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#020810');bg.addColorStop(1,'#030c18');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  dGrid(ctx,W,H,'rgba(255,215,0,.05)');
+  const cx=W/2,cy=H/2;
+  // Chassis rails
+  ctx.strokeStyle='rgba(79,195,247,.35)';ctx.lineWidth=1.5;
+  const rLeft=cx-W*.12,rRight=cx+W*.12;
+  ctx.beginPath();ctx.moveTo(rLeft,H*.08);ctx.lineTo(rLeft,H*.92);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rRight,H*.08);ctx.lineTo(rRight,H*.92);ctx.stroke();
+  // Cross members
+  ctx.lineWidth=.8;ctx.strokeStyle='rgba(79,195,247,.2)';
+  [.2,.38,.55,.72,.88].forEach(y=>{ctx.beginPath();ctx.moveTo(rLeft,H*y);ctx.lineTo(rRight,H*y);ctx.stroke()});
+  // Exhaust
+  ctx.strokeStyle='rgba(150,150,150,.35)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx+W*.2,H*.15);ctx.lineTo(cx+W*.2,H*.82);ctx.stroke();
+  // Spare tire
+  ctx.strokeStyle='rgba(79,195,247,.3)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(cx,H*.78,W*.12,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,H*.78,W*.06,0,Math.PI*2);ctx.stroke();
+  // Scan dots (yellow = underbody priority)
+  const rng=mulberry32(tick>>2+99);
+  const dotN=Math.min(44,Math.floor(tick/2.2));
+  for(let i=0;i<dotN;i++){
+    const r=rng(),r2=rng();
+    const dx=W*.14+r*W*.72,dy=H*.06+r2*H*.88;
+    ctx.fillStyle=i%4===0?'rgba(255,71,87,.7)':'rgba(255,215,0,.68)';
+    ctx.beginPath();ctx.arc(dx,dy,1.4,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='rgba(255,215,0,.5)';ctx.font='bold 8px monospace';ctx.textAlign='center';
+  ctx.fillText('BOTTOM VIEW',cx,H-5);
+}
+
+function drawSideView(canvas,tick,side){
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#020810';ctx.fillRect(0,0,W,H);
+  dGrid(ctx,W,H,'rgba(79,195,247,.06)',15);
+  const cx=W/2,floor=H*.82;
+  // Ground line
+  ctx.strokeStyle='rgba(79,195,247,.18)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,floor);ctx.lineTo(W,floor);ctx.stroke();
+  const isFB=side==='F'||side==='B';
+  if(!isFB){
+    // Side profile: lower body
+    ctx.strokeStyle='rgba(79,195,247,.45)';ctx.lineWidth=1.3;
+    const bLeft=cx-W*.44,bRight=cx+W*.44,bTop=floor-H*.54,bBot=floor-H*.14;
+    ctx.strokeRect(bLeft,bTop,W*.88,H*.4);
+    // Cab
+    const cLeft=side==='L'?bLeft+W*.06:bLeft+W*.08;
+    const cRight=side==='L'?bLeft+W*.5:bLeft+W*.52;
+    ctx.strokeRect(cLeft,bTop-H*.32,cRight-cLeft,H*.32);
+    // Windows
+    ctx.strokeStyle='rgba(100,180,220,.3)';ctx.lineWidth=.8;
+    ctx.strokeRect(cLeft+4,bTop-H*.26,cRight-cLeft-8,H*.2);
+    // Wheels
+    [bLeft+W*.14,bRight-W*.14].forEach(wx=>{
+      ctx.strokeStyle='rgba(79,195,247,.4)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(wx,floor-H*.08,H*.09,0,Math.PI*2);ctx.stroke();
+    });
+  } else {
+    // Front/rear view
+    ctx.strokeStyle='rgba(79,195,247,.45)';ctx.lineWidth=1.3;
+    ctx.strokeRect(cx-W*.38,floor-H*.54,W*.76,H*.4);
+    // Lights
+    const lc=side==='F'?'rgba(255,255,200,.6)':'rgba(255,50,50,.6)';
+    ctx.fillStyle=lc;
+    ctx.fillRect(cx-W*.38+3,floor-H*.44,W*.1,H*.08);
+    ctx.fillRect(cx+W*.28-3,floor-H*.44,W*.1,H*.08);
+    // Wheels
+    [cx-W*.32,cx+W*.32].forEach(wx=>{
+      ctx.strokeStyle='rgba(79,195,247,.35)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(wx,floor-H*.08,H*.09,0,Math.PI*2);ctx.stroke();
+    });
+  }
+  // Scan dots
+  const rng=mulberry32(tick>>2+'LRFB'.indexOf(side)*37);
+  const dotN=Math.min(30,Math.floor(tick/3));
+  for(let i=0;i<dotN;i++){
+    const r=rng(),r2=rng();
+    ctx.fillStyle='rgba(0,255,204,.65)';
+    ctx.beginPath();ctx.arc(W*.08+r*W*.84,H*.04+r2*(floor-H*.06),1.3,0,Math.PI*2);ctx.fill();
+  }
+  const labels={'L':'LEFT','R':'RIGHT','F':'FRONT','B':'REAR'};
+  ctx.fillStyle='rgba(79,195,247,.5)';ctx.font='bold 7px monospace';ctx.textAlign='center';
+  ctx.fillText(labels[side]+' VIEW',cx,H-4);
+}
+
+function drawAIZone(canvas,idx,tick){
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#010608';ctx.fillRect(0,0,W,H);
+  const names=['FL Arch','FR Arch','RL Arch','RR Arch','Front','Rear','UnderF','UnderR','Door L','Door R','Roof'];
+  const colors=[0,0,0,0,0,1,2,2,0,0,0]; // 0=clean,1=warn,2=alert
+  const c=colors[idx];
+  const fill=c===2?'rgba(255,71,87,.18)':c===1?'rgba(255,215,0,.12)':'rgba(0,255,204,.06)';
+  ctx.fillStyle=fill;ctx.fillRect(0,0,W,H);
+  // Simple shape per zone
+  ctx.strokeStyle=c===2?'rgba(255,71,87,.5)':c===1?'rgba(255,215,0,.5)':'rgba(0,255,204,.35)';
+  ctx.lineWidth=.8;
+  // Circle for arches, rect for others
+  if(idx<4){ctx.beginPath();ctx.arc(W/2,H*.55,W*.32,0,Math.PI*2);ctx.stroke();}
+  else{ctx.strokeRect(4,4,W-8,H-8);}
+  // Scan dots
+  const rng=mulberry32(tick>>3+idx*53);
+  const dotN=Math.min(8,Math.floor(tick/12));
+  for(let i=0;i<dotN;i++){
+    ctx.fillStyle=c===2?'rgba(255,71,87,.8)':c===1?'rgba(255,215,0,.75)':'rgba(0,255,204,.7)';
+    ctx.beginPath();ctx.arc(rng()*W*.88+W*.06,rng()*H*.88+H*.06,.9,0,Math.PI*2);ctx.fill();
+  }
+  // Status dot
+  ctx.fillStyle=c===2?'#ff4757':c===1?'#ffd32a':'#00ff88';
+  ctx.beginPath();ctx.arc(W-5,5,2.5,0,Math.PI*2);ctx.fill();
+}
+
+function updateScan2D(tick){
+  const t=tick||0;
+  function sz(el,dw,dh){if(!el)return;if(!el.width||el.width<4)el.width=dw;if(!el.height||el.height<4)el.height=dh;}
+  const cc=document.getElementById('camView');sz(cc,230,152);if(cc)drawCamView(cc,t);
+  const tc=document.getElementById('topView');sz(tc,110,92);if(tc)drawTopView(tc,t);
+  const bc=document.getElementById('botView');sz(bc,110,92);if(bc)drawBotView(bc,t);
+  [['leftView','L'],['rightView','R'],['frontView','F'],['rearView','B']].forEach(([id,s])=>{
+    const c=document.getElementById(id);sz(c,120,76);if(c)drawSideView(c,t,s);
+  });
+  for(let i=0;i<11;i++){
+    const c=document.getElementById('az'+i);sz(c,52,64);if(c)drawAIZone(c,i,t);
+  }
+}
+
+function updateProcFlow(tick,phase){
+  const steps=document.querySelectorAll('.proc-step');
+  if(!steps.length)return;
+  const cur=phase===0?0:phase===1?Math.floor(tick/40)+1:phase===2?5:6;
+  steps.forEach((s,i)=>{
+    s.classList.remove('ps-active','ps-done');
+    if(i<cur)s.classList.add('ps-done');
+    else if(i===cur)s.classList.add('ps-active');
+  });
+}
+
+function updateResultBadge(result,plate,sec){
+  const badge=document.getElementById('resBadge');if(!badge)return;
+  const timeEl=document.getElementById('scanTimeDisp');
+  const vinfoPlate=document.getElementById('vinfoPlate');
+  const vinfoTime=document.getElementById('vinfoTime');
+  const vinfoDate=document.getElementById('vinfoDate');
+  const mm=String(Math.floor(sec/60)).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');
+  if(timeEl)timeEl.textContent=mm+':'+ss;
+  if(vinfoPlate&&plate)vinfoPlate.textContent=plate;
+  if(vinfoTime&&sec)vinfoTime.textContent=new Date().toLocaleTimeString('th-TH');
+  if(vinfoDate)vinfoDate.textContent=new Date().toLocaleDateString('th-TH');
+  if(!result){
+    badge.className='res-scanning';
+    badge.innerHTML='<div style="font-size:11px;margin-bottom:3px;">กำลังสแกน...</div><div style="font-size:22px;">⟳</div>';
+    // Reset zone checks
+    for(let i=0;i<6;i++){const z=document.getElementById('zc'+i);if(z){const ico=z.querySelector('.zc-icon');if(ico){ico.className='zc-icon zcpend';ico.textContent='•';}}}
+    const sc=document.getElementById('scclean');if(sc)sc.textContent='0';
+    const sw=document.getElementById('scwarn');if(sw)sw.textContent='0';
+    const sa=document.getElementById('scalert');if(sa)sa.textContent='0';
+    return;
+  }
+  if(result==='PASS'){
+    badge.className='res-pass';
+    badge.innerHTML='<div style="font-size:11px;margin-bottom:2px;">ผลการตรวจสอบ</div><div style="font-size:28px;color:#00ff88">✔ ผ่าน</div><div style="font-size:10px;margin-top:2px;color:#00cc66">PASS — ไม่พบเมล็ดพืชรุกราน</div>';
+    for(let i=0;i<6;i++){const z=document.getElementById('zc'+i);if(z){const ico=z.querySelector('.zc-icon');if(ico){ico.className='zc-icon zcclean';ico.textContent='✓';}}}
+    const sc=document.getElementById('scclean');if(sc)sc.textContent='6';
+  }else if(result==='WARN'){
+    badge.className='res-warn';
+    badge.innerHTML='<div style="font-size:11px;margin-bottom:2px;">ผลการตรวจสอบ</div><div style="font-size:28px;">⚠ ตรวจพบ</div><div style="font-size:10px;margin-top:2px;">WARNING — พบสิ่งสงสัย</div>';
+    const sw=document.getElementById('scwarn');if(sw)sw.textContent='2';
+  }else{
+    badge.className='res-alert';
+    badge.innerHTML='<div style="font-size:11px;margin-bottom:2px;">ผลการตรวจสอบ</div><div style="font-size:26px;color:#ff4757">✖ ไม่ผ่าน</div><div style="font-size:10px;margin-top:2px;">ALERT — พบเมล็ดพืชรุกราน</div>';
+    const sa=document.getElementById('scalert');if(sa)sa.textContent='3';
+  }
+}
+// Robust 2D canvas heartbeat — runs regardless of tab visibility
+(function startScan2DLoop(){
+  let _lastDraw=0;
+  function loop(){
+    const now=performance.now();
+    if(now-_lastDraw>80){
+      _lastDraw=now;
+      updateScan2D(_g2DTick);
+    }
+    requestAnimationFrame(loop);
+  }
+  // Start after 300ms to let DOM settle
+  setTimeout(()=>{
+    updateResultBadge(null,null,0);
+    loop();
+  },300);
+})();
+// Also redraw on tab click
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>updateScan2D(_g2DTick),150)));
+
+// ════════════════════════════════════════════════════════════════
+//  AUTO-CLEAN SYSTEM MODULE
+// ════════════════════════════════════════════════════════════════
+(function CleanModule(){
+'use strict';
+// ── State ──
+let CL_SPD=1, CL_T=0, CL_state='idle', CL_lastTs=0, CL_raf=null, CL_phIdx=-1;
+const CL_ZONES=['fl','rl','fr','rr','uf','um','ur'];
+const CL_FOUND=['fl','rr','um']; // contaminated zones
+const CL_cleaned=new Set();
+let CL_ptPool=[]; // particle pool
+const CL_particles={}; // {zone:{active,type}}
+
+// Zone → camera canvas suffix
+const ZONE_CAM={fl:'left',rl:'left',fr:'right',rr:'right',uf:'front',um:'front',ur:'rear'};
+// Zone emission point (fraction of canvas W,H) + direction for jets
+const ZONE_POS={
+  fl:{cx:.22,cy:.58,dx:1,dy:-.2,vac:false},
+  rl:{cx:.70,cy:.58,dx:-1,dy:-.2,vac:false},
+  rr:{cx:.22,cy:.58,dx:1,dy:-.2,vac:false},
+  fr:{cx:.70,cy:.58,dx:-1,dy:-.2,vac:false},
+  uf:{cx:.50,cy:.72,dx:0,dy:-1,vac:true},
+  um:{cx:.50,cy:.78,dx:0,dy:-1,vac:true},
+  ur:{cx:.50,cy:.70,dx:0,dy:-1,vac:true}
+};
+
+// ── Timeline (seconds at 1×) ──
+const CL_TL=[
+  {t:0,   fn:()=>{ clPh('🔵 3D SCAN กำลังสแกนรอบคัน…','var(--blue)'); clScan(true);  clLog('🔵 เริ่ม 3D LiDAR Scan รอบคัน'); }},
+  {t:5,   fn:()=>{ clScan(false); clPh('🤖 AI ANALYSIS กำลังวิเคราะห์…','var(--blue)'); clLog('🤖 AI ประมวลผล Point Cloud…'); }},
+  {t:7,   fn:()=>{ clAIDetect('fl'); clLog('⚠️ พบสิ่งปนเปื้อน: <b style="color:#ff4757">FL</b> — ขุมล้อหน้า-ซ้าย'); }},
+  {t:8.2, fn:()=>{ clAIDetect('rr'); clLog('⚠️ พบสิ่งปนเปื้อน: <b style="color:#ff4757">RR</b> — ขุมล้อหลัง-ขวา'); }},
+  {t:9.5, fn:()=>{ clAIDetect('um'); clLog('⚠️ พบสิ่งปนเปื้อน: <b style="color:#ff4757">UM</b> — ใต้ท้องรถกลาง'); }},
+  {t:11,  fn:()=>{ clPh('⚠ พบ 3 จุด — เริ่ม Auto-Clean','var(--red)'); clLog('🚨 ยืนยันพบสิ่งปนเปื้อน 3 จุด → เริ่มทำความสะอาดอัตโนมัติ'); }},
+  {t:13,  fn:()=>{ clClStart('fl'); clNOn(1,'120 PSI'); clNOn(2,'3500 Pa'); clPh('🧹 CLEANING FL — ขุมล้อหน้า-ซ้าย','var(--green)'); clLog('💨 ลมเป่าข้าง 120 PSI + ดูดซุ้มล้อ 3500 Pa → <b>FL</b>'); }},
+  {t:17,  fn:()=>{ clClDone('fl'); clClStart('rr'); clPh('🧹 CLEANING RR — ขุมล้อหลัง-ขวา','var(--green)'); clLog('✅ FL สะอาด → ย้ายไป <b>RR</b>'); }},
+  {t:21,  fn:()=>{ clClDone('rr'); clClStart('um'); clNOn(0,'80 PSI'); clNOn(3,'4200 Pa'); clPh('🧹 CLEANING UM — ใต้ท้องรถกลาง','var(--green)'); clLog('✅ RR สะอาด → ย้ายไป <b>UM</b> + เปิดลมเป่าบน 80 PSI + ดูดใต้ท้อง 4200 Pa'); }},
+  {t:26,  fn:()=>{ clClDone('um'); clNOffAll(); clScan(true); clPh('🔵 RE-VERIFY SCAN ตรวจสอบซ้ำ…','var(--blue)'); clLog('🔵 RE-VERIFY: สแกนซ้ำเพื่อยืนยัน'); }},
+  {t:31,  fn:()=>{ clScan(false); clDone(); }},
+];
+
+// ── Helpers ──
+function clPh(txt,col){
+  const t=document.getElementById('cl-phtext');if(t)t.innerHTML=txt;
+  const d=document.getElementById('cl-phdot');if(d)d.style.background=col;
+}
+function clLog(msg){
+  const el=document.getElementById('cl-log');if(!el)return;
+  const ts=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const row=document.createElement('div');row.className='slog-row';
+  row.innerHTML=`<span style="color:var(--muted)">[${ts}]</span> ${msg}`;
+  el.prepend(row);if(el.children.length>40)el.lastChild?.remove();
+}
+function clScan(on){
+  ['left','right','front','rear'].forEach(c=>{
+    const el=document.getElementById('cell-'+c);
+    if(el){if(on)el.classList.add('scanning');else el.classList.remove('scanning');}
+  });
+}
+function clAIDetect(zone){
+  const b=document.getElementById('box-'+zone);if(b)b.classList.add('active');
+  const t=document.getElementById('th-'+zone);if(t)t.classList.add('found');
+  clZoneList();
+}
+function clClStart(zone){
+  CL_particles[zone]={active:true,type:ZONE_POS[zone].vac?'vortex':'jet'};
+  const cam=ZONE_CAM[zone];
+  const cell=document.getElementById('cell-'+cam);if(cell)cell.classList.add('cleaning');
+  clZoneList();
+}
+function clClDone(zone){
+  CL_cleaned.add(zone);
+  CL_particles[zone]={active:false};
+  const b=document.getElementById('box-'+zone);if(b){b.classList.remove('active');b.classList.add('cleaned');}
+  const t=document.getElementById('th-'+zone);if(t){t.classList.remove('found');t.classList.add('cleaned');}
+  // remove cleaning glow from cam if no other active zone on it
+  const cam=ZONE_CAM[zone];
+  const still=Object.entries(CL_particles).some(([z,p])=>p.active&&ZONE_CAM[z]===cam);
+  if(!still){const cell=document.getElementById('cell-'+cam);if(cell)cell.classList.remove('cleaning');}
+  clZoneList();
+}
+function clNOn(i,v){
+  const c=document.getElementById('noz'+i);if(c)c.classList.add('on');
+  const vEl=document.getElementById('nv'+i);if(vEl)vEl.textContent=v;
+}
+function clNOffAll(){
+  for(let i=0;i<4;i++){
+    const c=document.getElementById('noz'+i);if(c)c.classList.remove('on');
+    const v=document.getElementById('nv'+i);if(v)v.textContent='—';
+  }
+}
+function clZoneList(){
+  const el=document.getElementById('cl-zones');if(!el)return;
+  const names={fl:'FL ขุมล้อหน้า-ซ้าย',rl:'RL ขุมล้อหลัง-ซ้าย',fr:'FR ขุมล้อหน้า-ขวา',rr:'RR ขุมล้อหลัง-ขวา',uf:'UF ใต้ท้องรถหน้า',um:'UM ใต้ท้องรถกลาง',ur:'UR ใต้ท้องรถหลัง'};
+  el.innerHTML=CL_ZONES.map(z=>{
+    const found=CL_FOUND.includes(z),cln=CL_cleaned.has(z),clng=CL_particles[z]&&CL_particles[z].active;
+    let icon='•',cls='zcpend',sub='';
+    if(clng) {icon='🧹';cls='zcwarn';sub='<span style="color:var(--yellow);font-size:9px"> ทำความสะอาด…</span>';}
+    else if(cln){icon='✓';cls='zcclean';sub='<span style="color:var(--green);font-size:9px"> สะอาด</span>';}
+    else if(found){icon='!';cls='zcalert';sub='<span style="color:var(--red);font-size:9px"> พบปนเปื้อน</span>';}
+    return `<div class="zone-check"><span class="zc-icon ${cls}">${icon}</span>&nbsp;${names[z]}${sub}</div>`;
+  }).join('');
+}
+function clDone(){
+  CL_state='done';
+  if(CL_raf){cancelAnimationFrame(CL_raf);CL_raf=null;}
+  clScan(false);
+  clPh('✅ PASS — ทำความสะอาดสำเร็จ รถผ่านการตรวจ','var(--green)');
+  clLog('✅ ทำความสะอาดครบ 3 จุด');
+  clLog('🚦 เปิดไฟเขียว — รถผ่านได้');
+  const btn=document.getElementById('cl-startbtn');
+  if(btn){btn.textContent='✅ PASS — เสร็จสิ้น';btn.disabled=true;btn.style.background='rgba(0,255,136,.22)';}
+  // Update platform counters
+  try{totalInsp++;cleanCnt++;document.getElementById('hv1').textContent=totalInsp;document.getElementById('hv2').textContent=cleanCnt;}catch(e){}
+  toast('✅ Biosecurity PASS','Auto-Clean ครบ 3 จุด — รถผ่านการตรวจ','ti');
+}
+
+// ── Public API ──
+window.clSetSpd=function(s,btn){
+  CL_SPD=s;
+  document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+};
+window.clStart=function(){
+  if(CL_state==='running')return;
+  window.clReset();
+  CL_state='running';CL_T=0;CL_lastTs=0;CL_phIdx=-1;
+  const btn=document.getElementById('cl-startbtn');if(btn){btn.textContent='⏳ กำลังทำงาน…';btn.disabled=true;}
+  clLog('🚗 Toyota Hilux Revo [กข-4821] เข้าสู่ Biosecurity Gate');
+  CL_raf=requestAnimationFrame(clLoop);
+};
+window.clReset=function(){
+  if(CL_raf){cancelAnimationFrame(CL_raf);CL_raf=null;}
+  CL_state='idle';CL_T=0;CL_lastTs=0;CL_phIdx=-1;
+  CL_cleaned.clear();Object.keys(CL_particles).forEach(k=>delete CL_particles[k]);
+  CL_ptPool=[];
+  clScan(false);clNOffAll();
+  clPh('🔵 รอเริ่มระบบ — กดปุ่ม START','var(--blue)');
+  const timerEl=document.getElementById('cl-timer');if(timerEl)timerEl.textContent='0.0s';
+  CL_ZONES.forEach(z=>{
+    const b=document.getElementById('box-'+z);if(b)b.classList.remove('active','cleaned');
+    const t=document.getElementById('th-'+z);if(t)t.classList.remove('found','cleaned');
+  });
+  ['left','right','front','rear'].forEach(c=>{const el=document.getElementById('cell-'+c);if(el)el.classList.remove('scanning','cleaning');});
+  // Clear particle canvases
+  ['cvs-left','cvs-right','cvs-front','cvs-rear'].forEach(id=>{
+    const c=document.getElementById(id);if(c){const ctx=c.getContext('2d');if(ctx)ctx.clearRect(0,0,c.width,c.height);}
+  });
+  const btn=document.getElementById('cl-startbtn');if(btn){btn.textContent='▶ START ทำความสะอาดอัตโนมัติ';btn.disabled=false;btn.style.background='';}
+  clZoneList();
+};
+
+// ── Animation Loop ──
+function clLoop(ts){
+  if(CL_state!=='running')return;
+  if(CL_lastTs)CL_T+=(ts-CL_lastTs)*0.001*CL_SPD;
+  CL_lastTs=ts;
+  const timerEl=document.getElementById('cl-timer');if(timerEl)timerEl.textContent=CL_T.toFixed(1)+'s';
+  // Fire timeline events
+  while(CL_phIdx+1<CL_TL.length&&CL_T>=CL_TL[CL_phIdx+1].t){CL_phIdx++;try{CL_TL[CL_phIdx].fn();}catch(e){console.warn(e);}}
+  clDrawParticles();
+  clDrawThumbs();
+  CL_raf=requestAnimationFrame(clLoop);
+}
+
+// ── Particle Spawners ──
+function spawnJet(cvsId,x,y,dx,dy,n){
+  for(let i=0;i<n;i++){
+    const spd=1.8+Math.random()*2.8;
+    CL_ptPool.push({cvsId,x:x+(Math.random()-.5)*6,y:y+(Math.random()-.5)*6,
+      vx:dx*spd+(Math.random()-.5)*.6,vy:dy*spd+(Math.random()-.5)*.6,
+      life:1,type:'jet',r:2.5+Math.random()*2.5,
+      col:`${140+Math.floor(Math.random()*115)},${200+Math.floor(Math.random()*55)},255`});
+  }
+}
+function spawnVort(cvsId,cx,cy,n){
+  for(let i=0;i<n;i++){
+    const ang=Math.random()*Math.PI*2,r=18+Math.random()*28;
+    CL_ptPool.push({cvsId,cx,cy,ang,r,
+      vAng:.09+Math.random()*.07,vR:-.55-Math.random()*.7,
+      life:1,type:'vortex',
+      col:`0,${180+Math.floor(Math.random()*75)},${110+Math.floor(Math.random()*145)}`});
+  }
+}
+
+// ── Draw Particles ──
+function clDrawParticles(){
+  // Prep canvas sizes & collect which ones have active particles
+  const activeCvs=new Set();
+  Object.entries(CL_particles).forEach(([zone,p])=>{
+    if(!p.active)return;
+    const id='cvs-'+ZONE_CAM[zone];
+    activeCvs.add(id);
+    const cvs=document.getElementById(id);if(!cvs)return;
+    const W=cvs.offsetWidth||280,H=cvs.offsetHeight||158;
+    if(cvs.width!==W)cvs.width=W;if(cvs.height!==H)cvs.height=H;
+    const pos=ZONE_POS[zone];
+    const cx=pos.cx*W,cy=pos.cy*H;
+    if(p.type==='vortex'){spawnVort(id,cx,cy,2);}
+    else{spawnJet(id,cx,cy,pos.dx,pos.dy,3);}
+  });
+  // Clear inactive canvases
+  ['cvs-left','cvs-right','cvs-front','cvs-rear'].forEach(id=>{
+    if(activeCvs.has(id))return;
+    const c=document.getElementById(id);if(c){const ctx=c.getContext('2d');if(ctx)ctx.clearRect(0,0,c.width,c.height);}
+  });
+  // Group particles by canvas
+  const byCanvas={};
+  CL_ptPool.forEach(p=>{if(!byCanvas[p.cvsId])byCanvas[p.cvsId]=[];byCanvas[p.cvsId].push(p);});
+  const alive=[];
+  Object.entries(byCanvas).forEach(([id,pts])=>{
+    const cvs=document.getElementById(id);if(!cvs)return;
+    const ctx=cvs.getContext('2d');if(!ctx)return;
+    ctx.clearRect(0,0,cvs.width,cvs.height);
+    pts.forEach(p=>{
+      p.life-=0.024;if(p.life<=0)return;
+      if(p.type==='vortex'){
+        p.ang+=p.vAng;p.r=Math.max(0,p.r+p.vR);
+        p.x=p.cx+Math.cos(p.ang)*p.r;p.y=p.cy+Math.sin(p.ang)*p.r;
+        if(p.r<1)return;
+      }else{
+        p.x+=p.vx;p.y+=p.vy;p.vy+=.06;
+      }
+      const a=p.life*.75,sz=p.type==='vortex'?2+p.life*3.5:1.8+p.life*3.8;
+      ctx.beginPath();ctx.arc(p.x,p.y,sz,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${p.col},${a})`;ctx.fill();
+      alive.push(p);
+    });
+  });
+  CL_ptPool=alive;
+}
+
+// ── Background Camera Canvases (reuse drawSideView from scan tab) ──
+function clDrawBg(){
+  if(!document.getElementById('tab-clean')?.classList.contains('active'))return;
+  const t=(typeof _g2DTick!=='undefined'?_g2DTick:0);
+  [{id:'clcam-left',s:'L'},{id:'clcam-right',s:'R'},{id:'clcam-front',s:'F'},{id:'clcam-rear',s:'B'}].forEach(({id,s})=>{
+    const c=document.getElementById(id);if(!c)return;
+    const W=c.offsetWidth||280,H=c.offsetHeight||158;
+    if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;
+    try{if(typeof drawSideView==='function')drawSideView(c,t,s);}catch(e){}
+  });
+}
+
+// ── Thumbnail Drawing ──
+function clDrawThumbs(){
+  CL_ZONES.forEach(zone=>{
+    const c=document.getElementById('tmc-'+zone);if(!c)return;
+    const W=c.offsetWidth||80;if(c.width!==W)c.width=W;if(c.height!==52)c.height=52;
+    const ctx=c.getContext('2d');if(!ctx)return;
+    const found=CL_FOUND.includes(zone),cln=CL_cleaned.has(zone),clng=CL_particles[zone]&&CL_particles[zone].active;
+    // bg
+    const g=ctx.createLinearGradient(0,0,0,52);
+    if(cln){g.addColorStop(0,'#0b3d1a');g.addColorStop(1,'#051507');}
+    else if(clng){g.addColorStop(0,'#3a2a00');g.addColorStop(1,'#1a1200');}
+    else if(found){g.addColorStop(0,'#3d0a0a');g.addColorStop(1,'#180404');}
+    else{g.addColorStop(0,'#060d1c');g.addColorStop(1,'#030810');}
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,52);
+    // zone label
+    const lbl={fl:'FL',rl:'RL',fr:'FR',rr:'RR',uf:'UF',um:'UM',ur:'UR'}[zone];
+    ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=cln?'#00ff88':clng?'#ffd32a':found?'#ff4757':'#2a4060';
+    ctx.fillText(lbl,W/2,18);
+    // status icon
+    if(clng){
+      // pulsing dot
+      ctx.beginPath();ctx.arc(W/2,36,5,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,211,42,.9)';ctx.fill();
+    }else if(cln){
+      ctx.font='bold 16px sans-serif';ctx.fillStyle='#00ff88';ctx.fillText('✓',W/2,37);
+    }else if(found){
+      ctx.font='bold 14px sans-serif';ctx.fillStyle='#ff4757';ctx.fillText('⚠',W/2,37);
+    }
+  });
+}
+
+// ── Persistent bg loop ──
+(function bgLoop(){requestAnimationFrame(bgLoop);clDrawBg();clDrawThumbs();})();
+
+// Init zone list on load
+setTimeout(clZoneList,600);
+})();// end CleanModule
+</script>
+</body>
+</html>
